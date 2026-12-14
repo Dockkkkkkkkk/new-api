@@ -309,7 +309,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		usageKeys = append(usageKeys, key)
 	}
 	slices.Sort(usageKeys)
-	require.Equal(t, []string{"input_seconds", "output_seconds", "reference_seconds", "resolution", "seconds", "tokens", "video_input"}, usageKeys)
+	require.Equal(t, []string{"has_reference_video", "input_seconds", "output_seconds", "reference_seconds", "resolution", "seconds", "tokens", "video_input"}, usageKeys)
 	tokens := plugin.Meta.UsageSchema["tokens"]
 	assert.Equal(t, "number", tokens.Type)
 	assert.Equal(t, "token", tokens.Unit)
@@ -333,7 +333,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		assert.Equal(t, []string{videoInput}, schema["video_input"].Enum, model)
 		require.Len(t, examples, 1, model)
 		assert.Equal(t, fmt.Sprintf("100k tokens · %s · %s", resolution, map[string]string{"none": "no reference video", "video": "reference video"}[videoInput]), examples[0].Label)
-		assert.Equal(t, map[string]any{"tokens": int64(100000), "resolution": resolution, "video_input": videoInput, "seconds": int64(0), "output_seconds": int64(0), "input_seconds": int64(0), "reference_seconds": int64(0)}, examples[0].Facts)
+		assert.Equal(t, map[string]any{"tokens": int64(100000), "resolution": resolution, "video_input": videoInput, "seconds": int64(0), "output_seconds": int64(0), "input_seconds": int64(0), "reference_seconds": int64(0), "has_reference_video": videoInput == "video"}, examples[0].Facts)
 	}
 
 	for _, model := range supplyVideoSecondModels {
@@ -345,7 +345,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		assert.Equal(t, "Input video unit price", schema["input_seconds"].Description["en"], model)
 		assert.Equal(t, "Output video unit price", schema["output_seconds"].Description["en"], model)
 		require.Len(t, examples, 1, model)
-		assert.Equal(t, map[string]any{"output_seconds": int64(5), "input_seconds": int64(0)}, examples[0].Facts)
+		assert.Equal(t, map[string]any{"output_seconds": int64(5), "input_seconds": int64(0), "has_reference_video": false}, examples[0].Facts)
 	}
 
 	for _, model := range supplyVideoPaiCallModels {
@@ -357,7 +357,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		require.Len(t, examples, 1, model)
 		assert.Equal(t, map[string]any{
 			"seconds": int64(5), "reference_seconds": int64(0),
-			"output_seconds": int64(5), "input_seconds": int64(0),
+			"output_seconds": int64(5), "input_seconds": int64(0), "has_reference_video": false,
 		}, examples[0].Facts)
 	}
 	for _, model := range supplyVideoPaiSecondModels {
@@ -372,7 +372,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		require.Len(t, examples, 1, model)
 		assert.Equal(t, map[string]any{
 			"seconds": int64(5), "reference_seconds": int64(0),
-			"output_seconds": int64(5), "input_seconds": int64(0),
+			"output_seconds": int64(5), "input_seconds": int64(0), "has_reference_video": false,
 		}, examples[0].Facts)
 	}
 
@@ -683,7 +683,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			facts := supplyVideoCall(t, plugin, "extractUsage", map[string]any{
 				"model": model, "requestBody": decoded["requestBody"],
 			})
-			assert.Empty(t, facts, "per-call models must not report usage facts")
+			assert.Equal(t, map[string]any{"has_reference_video": false}, facts, "per-call models report only the reference-video fact")
 
 			decoded, err = supplyVideoDecode(t, plugin, model, map[string]any{
 				"model": model, "prompt": "a cat", "seconds": 5,
@@ -845,7 +845,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 				"model": "happyhorse1.1-720p-second", "prompt": "a horse", "seconds": float64(5),
 				"aspect_ratio": "9:16", "image_with_roles": imageRoles,
 			}, decoded["requestBody"])
-			assert.Equal(t, map[string]any{"output_seconds": float64(0), "input_seconds": float64(0)}, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
+			assert.Equal(t, map[string]any{"output_seconds": float64(0), "input_seconds": float64(0), "has_reference_video": false}, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
 				"model": "happyhorse1.1-720p-second", "requestBody": decoded["requestBody"],
 			}))
 		})
@@ -915,7 +915,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			ctx := map[string]any{"model": "seedance2-mini-480p-second", "requestBody": decoded["requestBody"]}
 			assert.Equal(t, map[string]any{
 				"seconds": float64(5), "reference_seconds": float64(0),
-				"output_seconds": float64(5), "input_seconds": float64(0),
+				"output_seconds": float64(5), "input_seconds": float64(0), "has_reference_video": false,
 			}, supplyVideoCall(t, plugin, "extractUsage", ctx))
 			ctx["usagePurpose"] = "billing_ratios"
 			assert.Equal(t, map[string]any{"seconds": float64(5)}, supplyVideoCall(t, plugin, "extractUsage", ctx))
@@ -936,7 +936,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			assert.Equal(t, map[string]any{
 				"model": "seedance2-fast-720p-once-1", "prompt": "a rocket", "seconds": float64(5), "aspect_ratio": "16:9",
 			}, decoded["requestBody"])
-			assert.Empty(t, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
+			assert.Equal(t, map[string]any{"has_reference_video": false}, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
 				"model": "seedance2-fast-720p-once-1", "requestBody": decoded["requestBody"],
 			}))
 		})
@@ -970,7 +970,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			})
 			assert.Equal(t, map[string]any{
 				"seconds": float64(5), "reference_seconds": float64(5),
-				"output_seconds": float64(5), "input_seconds": float64(5),
+				"output_seconds": float64(5), "input_seconds": float64(5), "has_reference_video": true,
 			}, facts)
 		})
 
@@ -1005,7 +1005,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			assert.Equal(t, "image_to_video", decoded["action"])
 			assert.Equal(t, map[string]any{
 				"seconds": float64(5), "reference_seconds": float64(5),
-				"output_seconds": float64(5), "input_seconds": float64(5),
+				"output_seconds": float64(5), "input_seconds": float64(5), "has_reference_video": true,
 			}, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
 				"model": referenceModel, "requestBody": decoded["requestBody"],
 			}))

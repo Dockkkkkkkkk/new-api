@@ -44,6 +44,13 @@ const SECOND_USAGE_SCHEMA = {
     unit: "second",
     description: { en: "Input video unit price", zh: "输入视频单价" },
   },
+  // Kling and the Max Plan catalogue price a reference-video request differently
+  // from a text-only one, so the completion must state whether a reference video
+  // was actually supplied.
+  has_reference_video: {
+    type: "boolean",
+    description: { en: "Reference video supplied", zh: "请求包含参考视频" },
+  },
 };
 
 // PAI's per-second expressions use the supplier's own fact names. Keep the
@@ -59,6 +66,10 @@ const PAI_SECOND_USAGE_SCHEMA = Object.assign({}, SECOND_USAGE_SCHEMA, {
     type: "number",
     unit: "second",
     description: { en: "Reference video unit price", zh: "参考视频单价" },
+  },
+  has_reference_video: {
+    type: "boolean",
+    description: { en: "Reference video supplied", zh: "请求包含参考视频" },
   },
 });
 
@@ -358,6 +369,10 @@ const VIDEO_USAGE_SCHEMA = {
     unit: "second",
     description: { en: "Reference video unit price", zh: "参考视频单价" },
   },
+  has_reference_video: {
+    type: "boolean",
+    description: { en: "Reference video supplied", zh: "请求包含参考视频" },
+  },
   resolution: {
     enum: RESOLUTIONS,
     description: { en: "Output video resolution", zh: "输出视频分辨率" },
@@ -393,6 +408,7 @@ function videoUsageExamples(resolution, videoInput) {
         output_seconds: 0,
         input_seconds: 0,
         reference_seconds: 0,
+        has_reference_video: videoInput === "video",
       },
     },
   ];
@@ -427,7 +443,7 @@ function usageProfiles() {
     examples: [
       {
         label: "5s output · no input video",
-        facts: { output_seconds: 5, input_seconds: 0 },
+        facts: { output_seconds: 5, input_seconds: 0, has_reference_video: false },
       },
     ],
   });
@@ -440,7 +456,7 @@ function usageProfiles() {
     examples: [
       {
         label: "5s video · no reference video",
-        facts: { seconds: 5, reference_seconds: 0, output_seconds: 5, input_seconds: 0 },
+        facts: { seconds: 5, reference_seconds: 0, output_seconds: 5, input_seconds: 0, has_reference_video: false },
       },
     ],
   });
@@ -450,7 +466,7 @@ function usageProfiles() {
     examples: [
       {
         label: "5s output · no input video",
-        facts: { seconds: 5, reference_seconds: 0, output_seconds: 5, input_seconds: 0 },
+        facts: { seconds: 5, reference_seconds: 0, output_seconds: 5, input_seconds: 0, has_reference_video: false },
       },
     ],
   });
@@ -478,6 +494,12 @@ function usageProfiles() {
       },
     ],
   });
+  // Display-name calls resolve to the same family profile as their API id, so
+  // the pricing validator must find the facts under both spellings.
+  for (const [displayName, target] of Object.entries(DISPLAY_MODEL_TARGETS)) {
+    const profile = profiles.find((candidate) => candidate.models.includes(target));
+    if (profile && !profile.models.includes(displayName)) profile.models.push(displayName);
+  }
   return profiles;
 }
 
@@ -1247,10 +1269,16 @@ export function parseSubmitResponse(_ctx, response) {
   if (parsedStatus.status === "UNKNOWN" && parsedStatus.rawStatus) throw new Error("unrecognized task status: " + parsedStatus.rawStatus);
   const result = { taskId: taskId, taskData: body };
   const model = _ctx && (_ctx.upstreamModel || _ctx.model);
+  // Remember whether the request carried a reference video: the completion
+  // expression needs it to choose between the text-only and reference tiers.
+  const state = {};
+  const queuedRoles = _ctx && _ctx.requestBody && _ctx.requestBody.video_with_roles;
+  if (Array.isArray(queuedRoles)) state.has_reference_video = queuedRoles.length > 0;
   if (isVideoLineSecondModel(model) && _ctx && _ctx.requestBody && _ctx.requestBody.seconds !== undefined) {
     const seconds = Number(_ctx.requestBody.seconds);
-    if (Number.isFinite(seconds) && seconds > 0) result.state = { seconds: seconds };
+    if (Number.isFinite(seconds) && seconds > 0) state.seconds = seconds;
   }
+  if (Object.keys(state).length > 0) result.state = state;
   if (parsedStatus.status === "SUCCESS") {
     const immediate = { status: "SUCCESS", progress: "100%" };
     const tokens = validTotalTokens(body);
@@ -1270,11 +1298,14 @@ export function parseSubmitResponse(_ctx, response) {
 export function extractUsage(ctx) {
   const upstreamModel = ctx.upstreamModel || ctx.model;
   const normalized = normalizeRequest(ctx.requestBody, ctx.model, profileModelFor(ctx.model, upstreamModel));
+  // The supplier's Max Plan and Kling prices branch on whether a reference video
+  // was supplied, so every video family reports that fact from the request.
+  const hasReferenceVideo = normalized.videoInput === "video";
   if (normalized.profile.billing === "banana_image") {
     return { image_count: 1 };
   }
   if (normalized.profile.billing === "pai_call") {
-    return {};
+    return { has_reference_video: hasReferenceVideo };
   }
   if (normalized.profile.billing === "pai_second") {
     if (ctx.usagePurpose === "billing_ratios") {
@@ -1290,6 +1321,7 @@ export function extractUsage(ctx) {
       reference_seconds: referenceSeconds,
       output_seconds: normalized.body.seconds,
       input_seconds: referenceSeconds,
+      has_reference_video: hasReferenceVideo,
     };
   }
   if (normalized.profile.billing === "video_line_second") {
@@ -1299,7 +1331,7 @@ export function extractUsage(ctx) {
     return {};
   }
   if (normalized.profile.billing === "video_edit" || normalized.profile.billing === "second") {
-    return { output_seconds: 0, input_seconds: 0 };
+    return { output_seconds: 0, input_seconds: 0, has_reference_video: hasReferenceVideo };
   }
   return {
     tokens: 0,
@@ -1349,6 +1381,10 @@ export function extractUsageOnComplete(ctx, taskResult, body) {
     return { image_count: 1 };
   }
   const model = context.upstreamModel || context.model;
+  const stateReferenceVideo =
+    context.state && typeof context.state.has_reference_video === "boolean"
+      ? context.state.has_reference_video
+      : null;
   if (isVideoLineSecondModel(model)) {
     const usage = data && data.usage;
     const usageSeconds = usage && validSeconds(usage.seconds, false);
@@ -1364,7 +1400,7 @@ export function extractUsageOnComplete(ctx, taskResult, body) {
   const usage = data && data.usage;
   if (!objectValue(usage)) {
     console.log("warning: completed video response has no usable usage; actual billing facts were not reported");
-    return {};
+    return stateReferenceVideo === null ? {} : { has_reference_video: stateReferenceVideo };
   }
   const paiSecond = isPaiSecondModel(model);
   const outputSeconds = validSeconds(usage.output_seconds, false);
@@ -1383,6 +1419,7 @@ export function extractUsageOnComplete(ctx, taskResult, body) {
     // reference fact is published for both PAI pricing families. The TA per-
     // second family only bills input_seconds and keeps its older shape.
     if ((paiSecond || isPaiCallModel(model)) && inputSeconds !== null) facts.reference_seconds = inputSeconds;
+    if (stateReferenceVideo !== null) facts.has_reference_video = stateReferenceVideo;
     return facts;
   }
   if (paiSecond) {
