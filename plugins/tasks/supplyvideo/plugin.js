@@ -236,39 +236,39 @@ const SECOND_MODEL_OPTIONS = {
 // the supplier marked "待确认" keep only a sanity bound and let the upstream
 // reject an out-of-contract duration.
 const PAI_MODELS = {
-  "seedance2-fast-720p-once-1": { kind: "call", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-fast-720p-once-2": { kind: "call", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true },
-  "seedance2-fast-720p-once-3": { kind: "call", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-fast-720p-once-4": { kind: "call", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-480p-once": { kind: "call", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-1080p-once": { kind: "call", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-720p-once-1": { kind: "call", minSeconds: 4, maxSeconds: 15, maxVideos: 0 },
-  "seedance2-720p-once-2": { kind: "call", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true, maxVideos: 0 },
-  "seedance2-720p-once-3": { kind: "call", minSeconds: 4, maxSeconds: 15 },
+  "seedance2-fast-720p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-720p-once-2": { kind: "call", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
+  "seedance2-fast-720p-once-3": { kind: "call", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-720p-once-4": { kind: "call", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-480p-once": { kind: "call", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-1080p-once": { kind: "call", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-720p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 15, maxVideos: 0 },
+  "seedance2-720p-once-2": { kind: "call", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true, maxVideos: 0 },
+  "seedance2-720p-once-3": { kind: "call", minSeconds: 5, maxSeconds: 15 },
   "seedance2.5-720p-once": { kind: "call", minSeconds: 5, maxSeconds: 30 },
-  "seedance2-mini-480p-second": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-mini-720p-second": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-fast-480p-second-1": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-fast-480p-second-2": { kind: "second", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true },
-  "seedance2-fast-720p-second-1": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-fast-720p-second-2": { kind: "second", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true },
-  "seedance2-480p-second-1": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-480p-second-2": { kind: "second", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true },
-  "seedance2-480p-second-3": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-480p-second": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-480p-second-noref": { kind: "second", minSeconds: 4, maxSeconds: 15 },
+  "seedance2-mini-480p-second": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-mini-720p-second": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-480p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-480p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
+  "seedance2-fast-720p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-720p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
+  "seedance2-480p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-480p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
+  "seedance2-480p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-480p-second": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-480p-second-noref": { kind: "second", minSeconds: 5, maxSeconds: 15 },
   "seedance2-720p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
-  "seedance2-720p-second-2": { kind: "second", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true },
-  "seedance2-1080p-second-1": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2-1080p-second-2": { kind: "second", minSeconds: 1, maxSeconds: 60, rangeUnconfirmed: true },
-  "seedance2-4k-second": { kind: "second", minSeconds: 4, maxSeconds: 15 },
-  "seedance2.5-480p-second-1": { kind: "second", minSeconds: 4, maxSeconds: 30 },
-  "seedance2.5-480p-second-2": { kind: "second", minSeconds: 4, maxSeconds: 30 },
-  "seedance2.5-480p-second-3": { kind: "second", minSeconds: 4, maxSeconds: 30 },
-  "seedance2.5-480p-second-4": { kind: "second", minSeconds: 4, maxSeconds: 30 },
-  "seedance2.5-720p-second-1": { kind: "second", minSeconds: 4, maxSeconds: 30 },
-  "seedance2.5-720p-second-2": { kind: "second", minSeconds: 4, maxSeconds: 30 },
-  "seedance2.5-720p-second-3": { kind: "second", minSeconds: 4, maxSeconds: 30 },
+  "seedance2-720p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
+  "seedance2-1080p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-1080p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
+  "seedance2-4k-second": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2.5-480p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-480p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-480p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-480p-second-4": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-720p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-720p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-720p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 30 },
   "seedance2.5-1080p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30 },
   "seedance2.5-flash-480p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30, flash: true },
   "seedance2.5-flash-720p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30, flash: true },
@@ -284,6 +284,16 @@ const PAI_MODELS = {
   "wan3-1080p-second": { kind: "second", minSeconds: 2, maxSeconds: 30 },
   "wan3-720p-once": { kind: "call", minSeconds: 2, maxSeconds: 30 },
   "wan3-1080p-once": { kind: "call", minSeconds: 2, maxSeconds: 30 },
+  "seedance2-fast-480p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 15 },
+  "seedance2.5-480p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-720p-once-2": { kind: "call", minSeconds: 5, maxSeconds: 30 },
+  "magi2-1080p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 30 },
+  "seedance2-720p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-480p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2-fast-720p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
+  "seedance2.5-480p-second-5": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-720p-second-4": { kind: "second", minSeconds: 5, maxSeconds: 30 },
+  "seedance2.5-pro-4k-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30 },
 };
 
 const PAI_CALL_MODELS = Object.keys(PAI_MODELS).filter((model) => PAI_MODELS[model].kind === "call");
@@ -324,6 +334,30 @@ const VIDEO_USAGE_SCHEMA = {
     unit: "token",
     description: { en: "Video generation token unit price", zh: "视频生成 Token 单价" },
   },
+  // The supplier's tiered video expressions bill per output second and, when a
+  // reference video is attached, per reference second. Declaring these keys on
+  // the base schema keeps every model profile (including per-call and fallback
+  // models) able to import an upstream expression that references them.
+  seconds: {
+    type: "number",
+    unit: "second",
+    description: { en: "Video generation unit price", zh: "视频生成单价" },
+  },
+  output_seconds: {
+    type: "number",
+    unit: "second",
+    description: { en: "Output video unit price", zh: "输出视频单价" },
+  },
+  input_seconds: {
+    type: "number",
+    unit: "second",
+    description: { en: "Input video unit price", zh: "输入视频单价" },
+  },
+  reference_seconds: {
+    type: "number",
+    unit: "second",
+    description: { en: "Reference video unit price", zh: "参考视频单价" },
+  },
   resolution: {
     enum: RESOLUTIONS,
     description: { en: "Output video resolution", zh: "输出视频分辨率" },
@@ -351,7 +385,15 @@ function videoUsageExamples(resolution, videoInput) {
   return [
     {
       label: "100k tokens · " + resolution + " · " + inputLabel,
-      facts: { tokens: 100000, resolution: resolution, video_input: videoInput },
+      facts: {
+        tokens: 100000,
+        resolution: resolution,
+        video_input: videoInput,
+        seconds: 0,
+        output_seconds: 0,
+        input_seconds: 0,
+        reference_seconds: 0,
+      },
     },
   ];
 }
@@ -391,15 +433,24 @@ function usageProfiles() {
   });
   profiles.push({
     models: PAI_CALL_MODELS,
-    schema: {},
+    // Per-call models are priced per finished video, but the supplier may still
+    // attach a reference-second fact to the completion event, so the profile
+    // declares the same usage facts as the per-second catalogue.
+    schema: PAI_SECOND_USAGE_SCHEMA,
+    examples: [
+      {
+        label: "5s video · no reference video",
+        facts: { seconds: 5, reference_seconds: 0, output_seconds: 5, input_seconds: 0 },
+      },
+    ],
   });
   profiles.push({
     models: PAI_SECOND_MODELS,
     schema: PAI_SECOND_USAGE_SCHEMA,
     examples: [
       {
-        label: "4s output · no input video",
-        facts: { seconds: 4, reference_seconds: 0, output_seconds: 4, input_seconds: 0 },
+        label: "5s output · no input video",
+        facts: { seconds: 5, reference_seconds: 0, output_seconds: 5, input_seconds: 0 },
       },
     ],
   });
@@ -430,6 +481,50 @@ function usageProfiles() {
   return profiles;
 }
 
+const DISPLAY_MODEL_TARGETS = {
+  "Seedance 2.0 480P": "seedance2-480p-second-1",
+  "Seedance 2.0 720P": "seedance2-720p-second-1",
+  "Seedance 2.0 1080P": "seedance2-1080p-second-1",
+  "Seedance 2.0 4K": "seedance2-4k-second",
+  "Seedance 2.0 Fast 480P": "seedance2-fast-480p-second-1",
+  "Seedance 2.0 Fast 720P": "seedance2-fast-720p-second-1",
+  "Seedance 2.0 Mini 480P": "seedance2-mini-480p-second",
+  "Seedance 2.0 Mini 720P": "seedance2-mini-720p-second",
+  "Seedance 2.5 480P": "seedance2.5-480p-second-1",
+  "Seedance 2.5 720P": "seedance2.5-720p-second-1",
+  "Seedance 2.5 1080P": "seedance2.5-1080p-second-1",
+  "Seedance 2.5 Flash 480P": "seedance2.5-flash-480p-second-1",
+  "Seedance 2.5 Flash 720P": "seedance2.5-flash-720p-second-1",
+  "Seedance 2.5 Pro 4K": "seedance2-4k-second",
+  "Seedance 2.0 720P（Max Plan）": "seedance2-720p-once-1",
+  "Seedance 2.0 1080P（Max Plan）": "seedance2-1080p-once",
+  "Seedance 2.0 Fast 480P（Max Plan）": "seedance2-fast-480p-once-1",
+  "Seedance 2.0 Fast 720P（Max Plan）": "seedance2-fast-720p-once-1",
+  "Seedance 2.5 480P（Max Plan）": "seedance2.5-480p-once-1",
+  "Seedance 2.5 720P（Max Plan）": "seedance2.5-720p-once",
+  "Seedance 2.5 Flash 480P（Max Plan）": "seedance2.5-flash-480p-once-2",
+  "Seedance 2.5 Flash 720P（Max Plan）": "seedance2.5-flash-720p-once-2",
+  "Wan 3.0 480P": "wan3-480p-second-1",
+  "Wan 3.0 720P": "wan3-720p-second-1",
+  "Wan 3.0 1080P": "wan3-1080p-second",
+  "Wan 3.0 720P（Max Plan）": "wan3-720p-once",
+  "Wan 3.0 1080P（Max Plan）": "wan3-1080p-once",
+  "Kling 4.0 720P": "kling4-720p-second-no-video",
+  "Kling 4.0 1080P": "kling4-1080p-second-no-video",
+  "HappyHorse 1.1 720P": "happyhorse1.1-720p-second",
+  "HappyHorse 1.1 1080P": "happyhorse1.1-1080p-second",
+  "HappyHorse 1.1 Edit 720P": "happyhorse1.1-720p-edit-second",
+  "Grok Video 1.5 720P": "grok-video1.5-720p-second",
+  "Magi 2 1080P": "magi2-1080p-once-1",
+  "Magi 2 1080P（Max Plan）": "magi2-1080p-once-1",
+};
+
+const DISPLAY_MODEL_NAMES = Object.keys(DISPLAY_MODEL_TARGETS);
+
+function isDisplayModel(model) {
+  return typeof model === "string" && Object.prototype.hasOwnProperty.call(DISPLAY_MODEL_TARGETS, model);
+}
+
 export const meta = {
   apiVersion: 1,
   key: "supplyvideo",
@@ -438,7 +533,7 @@ export const meta = {
     en: "Seedance, video-line and Nano Banana generation through a supplier gateway",
     zh: "通过供应商网关生成 Seedance、视频线路和 Nano Banana 内容",
   },
-  version: "1.5.2",
+  version: "1.5.3",
   author: { name: "QuantumNous" },
   models: Object.keys(MODEL_RESOLUTIONS).concat(
     Object.keys(SECOND_MODELS),
@@ -447,6 +542,7 @@ export const meta = {
     Object.keys(BANANA_MODELS),
     Object.keys(VIDEO_LINE_SECOND_MODELS),
     Object.keys(VIDEO_LINE_CALL_MODELS),
+    DISPLAY_MODEL_NAMES,
   ),
   fetchMode: "per_task",
   upstreams: ["vendor", "new_api"],
@@ -461,6 +557,13 @@ function objectValue(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// The supplier renamed its video catalogue to display names ("Seedance 2.0 720P",
+// "Wan 3.0 480P", ...) and kept the old API ids as routing aliases. Both spellings
+// must resolve to the same capability profile here, otherwise a channel that
+// synced the new upstream list would be claimed by this plugin but rejected by
+// modelProfile. Each entry maps the display name to the exact API id whose
+// family/resolution profile already exists below.
+
 function isKnownModel(model) {
   return (
     typeof model === "string" &&
@@ -469,7 +572,8 @@ function isKnownModel(model) {
       Object.prototype.hasOwnProperty.call(PAI_MODELS, model) ||
       Object.prototype.hasOwnProperty.call(BANANA_MODELS, model) ||
       Object.prototype.hasOwnProperty.call(VIDEO_LINE_SECOND_MODELS, model) ||
-      Object.prototype.hasOwnProperty.call(VIDEO_LINE_CALL_MODELS, model))
+      Object.prototype.hasOwnProperty.call(VIDEO_LINE_CALL_MODELS, model) ||
+      isDisplayModel(model))
   );
 }
 
@@ -493,7 +597,28 @@ function isPaiSecondModel(model) {
   );
 }
 
+function isPaiCallModel(model) {
+  return (
+    typeof model === "string" &&
+    Object.prototype.hasOwnProperty.call(PAI_MODELS, model) &&
+    PAI_MODELS[model].kind === "call"
+  );
+}
+
 function modelProfile(model) {
+  if (isDisplayModel(model)) {
+    const base = modelProfile(DISPLAY_MODEL_TARGETS[model]);
+    // The supplier's formal video route enforces a 5 second floor for the
+    // Seedance and Magi catalogue. Wan, Kling, HappyHorse and Grok keep their
+    // family minimums so a documented shorter duration is not blocked locally.
+    const needsFiveSecondFloor = model.indexOf("Seedance") === 0 || model.indexOf("Magi") === 0;
+    return Object.assign({}, base, {
+      displayModel: true,
+      minSeconds: needsFiveSecondFloor ? Math.max(base.minSeconds || 0, 5) : base.minSeconds,
+      // The renamed Seedance catalogue no longer accepts aspect_ratio at all.
+      omitAspectRatio: model.indexOf("Seedance") === 0,
+    });
+  }
   if (typeof model === "string" && Object.prototype.hasOwnProperty.call(PAI_MODELS, model)) {
     const record = PAI_MODELS[model];
     const seedance25 = model.startsWith("seedance2.5-");
@@ -860,6 +985,8 @@ function normalizePaiRequest(request, declaredModel, profile) {
   }
   if (seconds === null || seconds < profile.minSeconds || seconds > profile.maxSeconds)
     throw new Error("seconds must be an integer between " + profile.minSeconds + " and " + profile.maxSeconds);
+  if (profile.omitAspectRatio && request.aspect_ratio !== undefined)
+    throw new Error("aspect_ratio is not supported by this model");
   if (request.aspect_ratio !== undefined && (typeof request.aspect_ratio !== "string" || !request.aspect_ratio.trim()))
     throw new Error("aspect_ratio must be a non-empty string");
   // The -noref canary alias forbids only reference video; reference images
@@ -1251,8 +1378,11 @@ export function extractUsageOnComplete(ctx, taskResult, body) {
     }
     if (paiSecond) {
       facts.seconds = outputSeconds;
-      if (inputSeconds !== null) facts.reference_seconds = inputSeconds;
     }
+    // A PAI per-call expression can still branch on reference_seconds, so the
+    // reference fact is published for both PAI pricing families. The TA per-
+    // second family only bills input_seconds and keeps its older shape.
+    if ((paiSecond || isPaiCallModel(model)) && inputSeconds !== null) facts.reference_seconds = inputSeconds;
     return facts;
   }
   if (paiSecond) {

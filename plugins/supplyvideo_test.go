@@ -78,6 +78,48 @@ var supplyVideoPaiCallModels = []string{
 	"seedance2.5-flash-720p-once-2",
 	"wan3-720p-once",
 	"wan3-1080p-once",
+	"seedance2-fast-480p-once-1",
+	"seedance2.5-480p-once-1",
+	"seedance2.5-720p-once-2",
+	"magi2-1080p-once-1",
+}
+
+var supplyVideoDisplayModels = []string{
+	"Seedance 2.0 480P",
+	"Seedance 2.0 720P",
+	"Seedance 2.0 1080P",
+	"Seedance 2.0 4K",
+	"Seedance 2.0 Fast 480P",
+	"Seedance 2.0 Fast 720P",
+	"Seedance 2.0 Mini 480P",
+	"Seedance 2.0 Mini 720P",
+	"Seedance 2.5 480P",
+	"Seedance 2.5 720P",
+	"Seedance 2.5 1080P",
+	"Seedance 2.5 Flash 480P",
+	"Seedance 2.5 Flash 720P",
+	"Seedance 2.5 Pro 4K",
+	"Seedance 2.0 720P（Max Plan）",
+	"Seedance 2.0 1080P（Max Plan）",
+	"Seedance 2.0 Fast 480P（Max Plan）",
+	"Seedance 2.0 Fast 720P（Max Plan）",
+	"Seedance 2.5 480P（Max Plan）",
+	"Seedance 2.5 720P（Max Plan）",
+	"Seedance 2.5 Flash 480P（Max Plan）",
+	"Seedance 2.5 Flash 720P（Max Plan）",
+	"Wan 3.0 480P",
+	"Wan 3.0 720P",
+	"Wan 3.0 1080P",
+	"Wan 3.0 720P（Max Plan）",
+	"Wan 3.0 1080P（Max Plan）",
+	"Kling 4.0 720P",
+	"Kling 4.0 1080P",
+	"HappyHorse 1.1 720P",
+	"HappyHorse 1.1 1080P",
+	"HappyHorse 1.1 Edit 720P",
+	"Grok Video 1.5 720P",
+	"Magi 2 1080P",
+	"Magi 2 1080P（Max Plan）",
 }
 
 var supplyVideoPaiSecondModels = []string{
@@ -113,6 +155,12 @@ var supplyVideoPaiSecondModels = []string{
 	"wan3-720p-second-1",
 	"wan3-720p-second-2",
 	"wan3-1080p-second",
+	"seedance2-720p-second-3",
+	"seedance2-fast-480p-second-3",
+	"seedance2-fast-720p-second-3",
+	"seedance2.5-480p-second-5",
+	"seedance2.5-720p-second-4",
+	"seedance2.5-pro-4k-second-1",
 }
 
 var supplyVideoBananaModels = []string{
@@ -213,8 +261,9 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 	models = append(models, supplyVideoBananaModels...)
 	models = append(models, supplyVideoVideoLineSecondModels...)
 	models = append(models, supplyVideoVideoLineCallModels...)
+	models = append(models, supplyVideoDisplayModels...)
 	assert.Equal(t, models, plugin.Meta.Models)
-	assert.Equal(t, "1.5.2", plugin.Meta.Version)
+	assert.Equal(t, "1.5.3", plugin.Meta.Version)
 	assert.True(t, plugin.Meta.SupportsUpstream(jsplugin.UpstreamKindNewAPI))
 	assert.Equal(t, []string{"vendor", "new_api"}, plugin.Meta.Upstreams)
 	assert.ElementsMatch(t, []string{"cdn.paisio.online", "files.toapis.xyz", "ark-acg-cn-beijing.tos-cn-beijing.volces.com", "gateway.megarichglobal.com"}, plugin.Meta.AllowedHosts)
@@ -260,7 +309,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		usageKeys = append(usageKeys, key)
 	}
 	slices.Sort(usageKeys)
-	require.Equal(t, []string{"resolution", "tokens", "video_input"}, usageKeys)
+	require.Equal(t, []string{"input_seconds", "output_seconds", "reference_seconds", "resolution", "seconds", "tokens", "video_input"}, usageKeys)
 	tokens := plugin.Meta.UsageSchema["tokens"]
 	assert.Equal(t, "number", tokens.Type)
 	assert.Equal(t, "token", tokens.Unit)
@@ -284,7 +333,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		assert.Equal(t, []string{videoInput}, schema["video_input"].Enum, model)
 		require.Len(t, examples, 1, model)
 		assert.Equal(t, fmt.Sprintf("100k tokens · %s · %s", resolution, map[string]string{"none": "no reference video", "video": "reference video"}[videoInput]), examples[0].Label)
-		assert.Equal(t, map[string]any{"tokens": int64(100000), "resolution": resolution, "video_input": videoInput}, examples[0].Facts)
+		assert.Equal(t, map[string]any{"tokens": int64(100000), "resolution": resolution, "video_input": videoInput, "seconds": int64(0), "output_seconds": int64(0), "input_seconds": int64(0), "reference_seconds": int64(0)}, examples[0].Facts)
 	}
 
 	for _, model := range supplyVideoSecondModels {
@@ -301,8 +350,15 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 
 	for _, model := range supplyVideoPaiCallModels {
 		schema, examples := plugin.Meta.UsageForModel(model)
-		assert.Empty(t, schema, model)
-		assert.Empty(t, examples, model)
+		// A per-call price can still branch on reference_seconds, so the profile
+		// must declare the same usage facts as the per-second catalogue.
+		require.Contains(t, schema, "seconds", model)
+		require.Contains(t, schema, "reference_seconds", model)
+		require.Len(t, examples, 1, model)
+		assert.Equal(t, map[string]any{
+			"seconds": int64(5), "reference_seconds": int64(0),
+			"output_seconds": int64(5), "input_seconds": int64(0),
+		}, examples[0].Facts)
 	}
 	for _, model := range supplyVideoPaiSecondModels {
 		schema, examples := plugin.Meta.UsageForModel(model)
@@ -315,8 +371,8 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 		assert.Equal(t, "second", schema["reference_seconds"].Unit, model)
 		require.Len(t, examples, 1, model)
 		assert.Equal(t, map[string]any{
-			"seconds": int64(4), "reference_seconds": int64(0),
-			"output_seconds": int64(4), "input_seconds": int64(0),
+			"seconds": int64(5), "reference_seconds": int64(0),
+			"output_seconds": int64(5), "input_seconds": int64(0),
 		}, examples[0].Facts)
 	}
 
@@ -849,36 +905,36 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 
 		t.Run("PAI per-second accepts string seconds and exposes billing ratios", func(t *testing.T) {
 			decoded, err := supplyVideoDecode(t, plugin, "seedance2-mini-480p-second", map[string]any{
-				"prompt": "a small boat", "seconds": "4",
+				"prompt": "a small boat", "seconds": "5",
 			})
 			require.NoError(t, err)
 			assert.Equal(t, "text_to_video", decoded["action"])
 			assert.Equal(t, map[string]any{
-				"model": "seedance2-mini-480p-second", "prompt": "a small boat", "seconds": float64(4),
+				"model": "seedance2-mini-480p-second", "prompt": "a small boat", "seconds": float64(5),
 			}, decoded["requestBody"])
 			ctx := map[string]any{"model": "seedance2-mini-480p-second", "requestBody": decoded["requestBody"]}
 			assert.Equal(t, map[string]any{
-				"seconds": float64(4), "reference_seconds": float64(0),
-				"output_seconds": float64(4), "input_seconds": float64(0),
+				"seconds": float64(5), "reference_seconds": float64(0),
+				"output_seconds": float64(5), "input_seconds": float64(0),
 			}, supplyVideoCall(t, plugin, "extractUsage", ctx))
 			ctx["usagePurpose"] = "billing_ratios"
-			assert.Equal(t, map[string]any{"seconds": float64(4)}, supplyVideoCall(t, plugin, "extractUsage", ctx))
+			assert.Equal(t, map[string]any{"seconds": float64(5)}, supplyVideoCall(t, plugin, "extractUsage", ctx))
 			submit := supplyVideoCall(t, plugin, "buildSubmitRequest", map[string]any{
 				"baseUrl": "https://supplier.example", "apiKey": "key",
 				"model": "seedance2-mini-480p-second", "requestBody": decoded["requestBody"],
 			})
 			assert.Equal(t, map[string]any{
-				"model": "seedance2-mini-480p-second", "prompt": "a small boat", "seconds": "4", "duration": float64(4),
+				"model": "seedance2-mini-480p-second", "prompt": "a small boat", "seconds": "5", "duration": float64(5),
 			}, submit["body"])
 		})
 
 		t.Run("PAI per-call returns no usage facts", func(t *testing.T) {
 			decoded, err := supplyVideoDecode(t, plugin, "seedance2-fast-720p-once-1", map[string]any{
-				"prompt": "a rocket", "seconds": 4, "aspect_ratio": "16:9",
+				"prompt": "a rocket", "seconds": 5, "aspect_ratio": "16:9",
 			})
 			require.NoError(t, err)
 			assert.Equal(t, map[string]any{
-				"model": "seedance2-fast-720p-once-1", "prompt": "a rocket", "seconds": float64(4), "aspect_ratio": "16:9",
+				"model": "seedance2-fast-720p-once-1", "prompt": "a rocket", "seconds": float64(5), "aspect_ratio": "16:9",
 			}, decoded["requestBody"])
 			assert.Empty(t, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
 				"model": "seedance2-fast-720p-once-1", "requestBody": decoded["requestBody"],
@@ -887,15 +943,15 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 
 		t.Run("PAI unconfirmed duration range accepts an integer", func(t *testing.T) {
 			decoded, err := supplyVideoDecode(t, plugin, "seedance2-720p-once-2", map[string]any{
-				"prompt": "a rocket", "seconds": 4,
+				"prompt": "a rocket", "seconds": 5,
 			})
 			require.NoError(t, err)
-			assert.Equal(t, float64(4), decoded["requestBody"].(map[string]any)["seconds"])
+			assert.Equal(t, float64(5), decoded["requestBody"].(map[string]any)["seconds"])
 		})
 
 		t.Run("PAI accepts reference materials", func(t *testing.T) {
 			decoded, err := supplyVideoDecode(t, plugin, "seedance2-mini-480p-second", map[string]any{
-				"prompt": "a boat", "seconds": 4,
+				"prompt": "a boat", "seconds": 5,
 				"image_with_roles": supplyVideoRoles("reference_image", 1),
 			})
 			require.NoError(t, err)
@@ -928,7 +984,7 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 
 			for _, model := range []string{referenceModel, noReferenceModel} {
 				decoded, err := supplyVideoDecode(t, plugin, model, map[string]any{
-					"prompt": "a boat", "seconds": 4,
+					"prompt": "a boat", "seconds": 5,
 				})
 				require.NoError(t, err, model)
 				assert.Equal(t, "text_to_video", decoded["action"], model)
@@ -938,43 +994,43 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 					"baseUrl": "https://supplier.example", "apiKey": "key", "model": model, "requestBody": body,
 				})
 				assert.Equal(t, map[string]any{
-					"model": model, "prompt": "a boat", "seconds": "4", "duration": float64(4),
+					"model": model, "prompt": "a boat", "seconds": "5", "duration": float64(5),
 				}, submit["body"], model)
 			}
 
 			decoded, err := supplyVideoDecode(t, plugin, referenceModel, map[string]any{
-				"prompt": "a boat", "seconds": 4, "video_with_roles": referenceVideos,
+				"prompt": "a boat", "seconds": 5, "video_with_roles": referenceVideos,
 			})
 			require.NoError(t, err)
 			assert.Equal(t, "image_to_video", decoded["action"])
 			assert.Equal(t, map[string]any{
-				"seconds": float64(4), "reference_seconds": float64(4),
-				"output_seconds": float64(4), "input_seconds": float64(4),
+				"seconds": float64(5), "reference_seconds": float64(5),
+				"output_seconds": float64(5), "input_seconds": float64(5),
 			}, supplyVideoCall(t, plugin, "extractUsage", map[string]any{
 				"model": referenceModel, "requestBody": decoded["requestBody"],
 			}))
 
 			_, err = supplyVideoDecode(t, plugin, noReferenceModel, map[string]any{
-				"prompt": "a boat", "seconds": 4, "video_with_roles": referenceVideos,
+				"prompt": "a boat", "seconds": 5, "video_with_roles": referenceVideos,
 			})
 			require.ErrorContains(t, err, "model does not accept reference_video")
 			_, err = plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
 				"baseUrl": "https://supplier.example", "apiKey": "key",
 				"model": noReferenceModel, "upstreamModel": upstreamModel,
-				"requestBody": map[string]any{"prompt": "a boat", "seconds": 4, "video_with_roles": referenceVideos},
+				"requestBody": map[string]any{"prompt": "a boat", "seconds": 5, "video_with_roles": referenceVideos},
 			})
 			require.ErrorContains(t, err, "model does not accept reference_video")
 
 			imageRoles := supplyVideoRoles("reference_image", 1)
 			decoded, err = supplyVideoDecode(t, plugin, noReferenceModel, map[string]any{
-				"prompt": "a boat", "seconds": 4, "image_with_roles": imageRoles,
+				"prompt": "a boat", "seconds": 5, "image_with_roles": imageRoles,
 			})
 			require.NoError(t, err)
 			assert.Equal(t, "image_to_video", decoded["action"])
 			assert.Equal(t, imageRoles, decoded["requestBody"].(map[string]any)["image_with_roles"])
 
 			decoded, err = supplyVideoDecode(t, plugin, referenceModel, map[string]any{
-				"prompt": "a boat", "seconds": 4, "video_with_roles": referenceVideos,
+				"prompt": "a boat", "seconds": 5, "video_with_roles": referenceVideos,
 			})
 			require.NoError(t, err)
 			submit := supplyVideoCall(t, plugin, "buildSubmitRequest", map[string]any{
@@ -982,12 +1038,12 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 				"model": referenceModel, "upstreamModel": upstreamModel, "requestBody": decoded["requestBody"],
 			})
 			assert.Equal(t, map[string]any{
-				"model": upstreamModel, "prompt": "a boat", "seconds": "4", "duration": float64(4),
+				"model": upstreamModel, "prompt": "a boat", "seconds": "5", "duration": float64(5),
 				"video_with_roles": referenceVideos,
 			}, submit["body"])
 
 			decoded, err = supplyVideoDecode(t, plugin, noReferenceModel, map[string]any{
-				"prompt": "a boat", "seconds": 4,
+				"prompt": "a boat", "seconds": 5,
 			})
 			require.NoError(t, err)
 			submit = supplyVideoCall(t, plugin, "buildSubmitRequest", map[string]any{
@@ -1037,11 +1093,11 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			map[string]any{"url": "https://cdn.example/last.png", "role": "last_frame"},
 		}}, "frame inputs require aspect_ratio adaptive"},
 		{"minimax total material cap", "minimax-h3-max-480p-second", map[string]any{"prompt": "a lighthouse", "seconds": 5, "image_with_roles": supplyVideoRoles("reference_image", 9), "video_with_roles": supplyVideoRoles("reference_video", 3), "audio_with_roles": supplyVideoRoles("reference_audio", 3)}, "reference materials must not exceed 12 items"},
-		{"PAI rejects n", "seedance2-mini-480p-second", map[string]any{"prompt": "a boat", "seconds": 4, "n": 1}, "field n is not supported"},
-		{"PAI rejects locked resolution", "seedance2-mini-480p-second", map[string]any{"prompt": "a boat", "seconds": 4, "resolution": "480p"}, "resolution must not be sent"},
-		{"PAI per-call range lower bound", "seedance2-fast-720p-once-1", map[string]any{"prompt": "a rocket", "seconds": 3}, "seconds must be an integer between 4 and 15"},
-		{"PAI per-second range upper bound", "seedance2-mini-480p-second", map[string]any{"prompt": "a boat", "seconds": 16}, "seconds must be an integer between 4 and 15"},
-		{"PAI unconfirmed range sanity bound", "seedance2-fast-480p-second-2", map[string]any{"prompt": "a boat", "seconds": 61}, "seconds must be an integer between 1 and 60"},
+		{"PAI rejects n", "seedance2-mini-480p-second", map[string]any{"prompt": "a boat", "seconds": 5, "n": 1}, "field n is not supported"},
+		{"PAI rejects locked resolution", "seedance2-mini-480p-second", map[string]any{"prompt": "a boat", "seconds": 5, "resolution": "480p"}, "resolution must not be sent"},
+		{"PAI per-call range lower bound", "seedance2-fast-720p-once-1", map[string]any{"prompt": "a rocket", "seconds": 3}, "seconds must be an integer between 5 and 15"},
+		{"PAI per-second range upper bound", "seedance2-mini-480p-second", map[string]any{"prompt": "a boat", "seconds": 16}, "seconds must be an integer between 5 and 15"},
+		{"PAI unconfirmed range sanity bound", "seedance2-fast-480p-second-2", map[string]any{"prompt": "a boat", "seconds": 61}, "seconds must be an integer between 5 and 60"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := supplyVideoDecode(t, plugin, tc.model, tc.body)

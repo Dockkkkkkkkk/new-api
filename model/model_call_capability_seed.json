@@ -1652,7 +1652,7 @@
     "resolutions": [
       "1080p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -1954,7 +1954,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -2207,7 +2207,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -2461,7 +2461,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -2764,7 +2764,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -3067,7 +3067,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -6362,7 +6362,7 @@
     "resolutions": [
       "1080p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -6665,7 +6665,7 @@
     "resolutions": [
       "1080p"
     ],
-    "duration_min": 1,
+    "duration_min": 5,
     "duration_max": 60,
     "duration_step": 1,
     "fixed_durations": [],
@@ -6968,7 +6968,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -7271,7 +7271,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -7574,7 +7574,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 1,
+    "duration_min": 5,
     "duration_max": 60,
     "duration_step": 1,
     "fixed_durations": [],
@@ -7877,7 +7877,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -8179,7 +8179,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -8433,7 +8433,7 @@
     "resolutions": [
       "4K"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -9039,7 +9039,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 1,
+    "duration_min": 5,
     "duration_max": 60,
     "duration_step": 1,
     "fixed_durations": [],
@@ -9342,7 +9342,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -9645,7 +9645,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 1,
+    "duration_min": 5,
     "duration_max": 60,
     "duration_step": 1,
     "fixed_durations": [],
@@ -9948,7 +9948,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -10251,7 +10251,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 1,
+    "duration_min": 5,
     "duration_max": 60,
     "duration_step": 1,
     "fixed_durations": [],
@@ -10554,7 +10554,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -10857,7 +10857,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 15,
     "duration_step": 1,
     "fixed_durations": [],
@@ -11463,7 +11463,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],
@@ -11766,7 +11766,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],
@@ -12069,7 +12069,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],
@@ -12372,7 +12372,7 @@
     "resolutions": [
       "480p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],
@@ -12675,7 +12675,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],
@@ -12978,7 +12978,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],
@@ -13281,7 +13281,7 @@
     "resolutions": [
       "720p"
     ],
-    "duration_min": 4,
+    "duration_min": 5,
     "duration_max": 30,
     "duration_step": 1,
     "fixed_durations": [],

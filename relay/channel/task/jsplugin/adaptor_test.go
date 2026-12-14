@@ -3258,15 +3258,15 @@ func TestSupplyVideoTranslatesUpstreamFields(t *testing.T) {
 			name:  "seedance keeps image roles and aspect ratio",
 			model: "seedance2-mini-480p-second",
 			request: map[string]any{
-				"prompt": "a boat", "seconds": 4, "aspect_ratio": "9:16",
+				"prompt": "a boat", "seconds": 5, "aspect_ratio": "9:16",
 				"image_with_roles": roles(roleItem("reference_image", reference)),
 			},
 			wantPublic: map[string]any{
-				"model": "seedance2-mini-480p-second", "prompt": "a boat", "seconds": float64(4), "aspect_ratio": "9:16",
+				"model": "seedance2-mini-480p-second", "prompt": "a boat", "seconds": float64(5), "aspect_ratio": "9:16",
 				"image_with_roles": roles(roleItem("reference_image", reference)),
 			},
 			wantSubmit: map[string]any{
-				"model": "seedance2-mini-480p-second", "prompt": "a boat", "seconds": "4", "duration": float64(4),
+				"model": "seedance2-mini-480p-second", "prompt": "a boat", "seconds": "5", "duration": float64(5),
 				"aspect_ratio": "9:16", "image_with_roles": roles(roleItem("reference_image", reference)),
 			},
 		},
@@ -3526,7 +3526,7 @@ func TestSupplyVideoTranslatesUpstreamFields(t *testing.T) {
 			name:  "seedance frame pair rejects reference images",
 			model: "seedance2-mini-480p-second",
 			body: map[string]any{
-				"prompt": "a boat", "seconds": 4,
+				"prompt": "a boat", "seconds": 5,
 				"image_with_roles": roles(roleItem("first_frame", firstFrame), roleItem("reference_image", reference)),
 			},
 			wantErr: "frame pair cannot be combined with reference_image",
@@ -3535,7 +3535,7 @@ func TestSupplyVideoTranslatesUpstreamFields(t *testing.T) {
 			name:  "seedance frame pair rejects reference videos",
 			model: "seedance2-mini-480p-second",
 			body: map[string]any{
-				"prompt": "a boat", "seconds": 4,
+				"prompt": "a boat", "seconds": 5,
 				"image_with_roles": roles(roleItem("first_frame", firstFrame)),
 				"video_with_roles": roles(roleItem("reference_video", referenceV)),
 			},
