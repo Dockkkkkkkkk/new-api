@@ -16,6 +16,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -372,6 +373,70 @@ func TestHarnessJWTCredentialStaysAuthenticatedThroughTokenAuth(t *testing.T) {
 	engine.ServeHTTP(recorder, request)
 	assert.Equal(t, http.StatusUnauthorized, recorder.Code, recorder.Body.String())
 	assert.Contains(t, recorder.Body.String(), `"code":"GATEWAY_UNAUTHORIZED"`)
+}
+
+// TestHarnessJWTIgnoresRetiredServiceTokenGroup verifies that a mapped internal
+// service token carrying a retired/unusable group does not cause TokenAuth to
+// block verified Harness callers with 403, while direct sk- calls keep enforcing it.
+func TestHarnessJWTIgnoresRetiredServiceTokenGroup(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	db := setupHarnessJWTTestDB(t)
+	model.InitColumnNames()
+	require.NoError(t, db.AutoMigrate(&model.User{}))
+	user := &model.User{Username: "harness-retired-group", Status: common.UserStatusEnabled, Group: "default", Quota: 100}
+	require.NoError(t, db.Create(user).Error)
+	serviceToken := &model.Token{
+		UserId: user.Id, Key: "harnessretiredgrouptok", Name: "harness-gateway",
+		Status: common.TokenStatusEnabled, Group: "TA-seedance分组",
+		ExpiredTime: -1, UnlimitedQuota: true, CreatedTime: time.Now().Unix(),
+	}
+	require.NoError(t, db.Create(serviceToken).Error)
+
+	signer := newHarnessTestSigner(t, "kid-retired-group")
+	jwks := newHarnessTestJWKS(t, signer.jwks())
+	setupHarnessJWTOptions(t, jwks.server.URL, fmt.Sprintf(`{"harness-gateway": %d}`, serviceToken.Id))
+
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	engine.Use(HarnessJWT())
+	engine.GET("/v1/models", TokenAuth(), func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"using_group": common.GetContextKeyString(c, constant.ContextKeyUsingGroup),
+			"token_group": common.GetContextKeyString(c, constant.ContextKeyTokenGroup),
+		})
+	})
+	engine.POST("/v1/chat/completions", RequireHarnessScope(HarnessChatScope), TokenAuth(), func(c *gin.Context) {
+		c.Status(http.StatusNoContent)
+	})
+
+	claims := harnessTestClaims()
+	claims["scope"] = "gateway.catalog.read gateway.chat"
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+	request.Header.Set("Authorization", "Bearer "+signer.token(t, claims))
+	engine.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var body struct {
+		UsingGroup string `json:"using_group"`
+		TokenGroup string `json:"token_group"`
+	}
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &body))
+	assert.Equal(t, "default", body.UsingGroup)
+	assert.Empty(t, body.TokenGroup)
+
+	recorder = httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	request.Header.Set("Authorization", "Bearer "+signer.token(t, claims))
+	engine.ServeHTTP(recorder, request)
+	assert.Equal(t, http.StatusNoContent, recorder.Code, recorder.Body.String())
+
+	// Direct non-Harness caller using the same sk- key still gets 403 on the retired group.
+	recorder = httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+	request.Header.Set("Authorization", "Bearer sk-"+serviceToken.Key)
+	engine.ServeHTTP(recorder, request)
+	assert.Equal(t, http.StatusForbidden, recorder.Code, recorder.Body.String())
 }
 
 func TestHarnessJWTResolvesSubjectByTokenName(t *testing.T) {
