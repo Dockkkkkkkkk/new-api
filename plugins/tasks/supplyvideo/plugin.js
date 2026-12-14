@@ -515,7 +515,7 @@ const DISPLAY_MODEL_TARGETS = {
   "Seedance 2.5 1080P": "seedance2.5-1080p-second-1",
   "Seedance 2.5 Flash 480P": "seedance2.5-flash-480p-second-1",
   "Seedance 2.5 Flash 720P": "seedance2.5-flash-720p-second-1",
-  "Seedance 2.5 Pro 4K": "seedance2-4k-second",
+  "Seedance 2.5 Pro 4K": "seedance2.5-pro-4k-second-1",
   "Seedance 2.0 720P（Max Plan）": "seedance2-720p-once-1",
   "Seedance 2.0 1080P（Max Plan）": "seedance2-1080p-once",
   "Seedance 2.0 Fast 480P（Max Plan）": "seedance2-fast-480p-once-1",
@@ -609,19 +609,28 @@ function isVideoLineCallModel(model) {
   return typeof model === "string" && Object.prototype.hasOwnProperty.call(VIDEO_LINE_CALL_MODELS, model);
 }
 
+// Display names resolve to the same family profile as their API id, so the
+// billing predicates must inspect the resolved id rather than the spelling the
+// caller used.
+function resolveTargetModel(model) {
+  return isDisplayModel(model) ? DISPLAY_MODEL_TARGETS[model] : model;
+}
+
 function isPaiSecondModel(model) {
+  const resolved = resolveTargetModel(model);
   return (
-    typeof model === "string" &&
-    Object.prototype.hasOwnProperty.call(PAI_MODELS, model) &&
-    PAI_MODELS[model].kind === "second"
+    typeof resolved === "string" &&
+    Object.prototype.hasOwnProperty.call(PAI_MODELS, resolved) &&
+    PAI_MODELS[resolved].kind === "second"
   );
 }
 
 function isPaiCallModel(model) {
+  const resolved = resolveTargetModel(model);
   return (
-    typeof model === "string" &&
-    Object.prototype.hasOwnProperty.call(PAI_MODELS, model) &&
-    PAI_MODELS[model].kind === "call"
+    typeof resolved === "string" &&
+    Object.prototype.hasOwnProperty.call(PAI_MODELS, resolved) &&
+    PAI_MODELS[resolved].kind === "call"
   );
 }
 
@@ -638,6 +647,9 @@ function modelProfile(model) {
       // The renamed Seedance and Wan per-second catalogue no longer accepts
       // aspect_ratio at all; the TA Wan ids keep their aspect support.
       omitAspectRatio: model.indexOf("Seedance") === 0 || model.indexOf("Wan 3.0") === 0,
+      // The supplier merged Kling's text/image and reference-video variants into
+      // one display model, so a reference video stays optional there.
+      videoMode: model.indexOf("Kling ") === 0 ? "optional" : base.videoMode,
     });
   }
   if (typeof model === "string" && Object.prototype.hasOwnProperty.call(PAI_MODELS, model)) {
