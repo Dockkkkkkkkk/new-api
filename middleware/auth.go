@@ -634,19 +634,28 @@ func TokenAuth() func(c *gin.Context) {
 		userGroup := userCache.Group
 		tokenGroup := token.Group
 		if tokenGroup != "" {
-			// check common.UserUsableGroups[userGroup]
-			if _, ok := service.GetUserUsableGroups(userGroup)[tokenGroup]; !ok {
-				abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgAuthTokenGroupForbidden, map[string]any{"Group": tokenGroup}))
-				return
-			}
-			// check group in common.GroupRatio
-			if !ratio_setting.ContainsGroupRatio(tokenGroup) {
-				if tokenGroup != "auto" {
+			_, usable := service.GetUserUsableGroups(userGroup)[tokenGroup]
+			ratioConfigured := tokenGroup == "auto" || ratio_setting.ContainsGroupRatio(tokenGroup)
+			if !usable || !ratioConfigured {
+				// Verified Harness callers route through X-Route-Group / HarnessCatalog
+				// resource pools, so a retired group left on the mapped internal service
+				// token must not lock out all /v1/* routes after upstream group rotation.
+				if _, isHarness := GetHarnessPrincipal(c); isHarness {
+					tokenGroup = ""
+					tokenCopy := *token
+					tokenCopy.Group = ""
+					token = &tokenCopy
+				} else if !usable {
+					abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgAuthTokenGroupForbidden, map[string]any{"Group": tokenGroup}))
+					return
+				} else {
 					abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgAuthTokenGroupDeprecated, map[string]any{"Group": tokenGroup}))
 					return
 				}
 			}
-			userGroup = tokenGroup
+			if tokenGroup != "" {
+				userGroup = tokenGroup
+			}
 		}
 		common.SetContextKey(c, constant.ContextKeyUsingGroup, userGroup)
 
