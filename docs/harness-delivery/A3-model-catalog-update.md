@@ -385,7 +385,7 @@ A3 新增两个**可选、向后兼容**的能力字段：旧客户端忽略即�
 
 ### 3.5 2026-12-14 全量可用性实测（交付口径）
 
-**网关版本**：`harness-api-20261214-2ed9947`（commit `2ed994788`，`supplyvideo` 插件 1.5.3）
+**网关版本**：`harness-api-20261214-466e559`（commit `466e5599b`，`supplyvideo` 插件 1.5.3；此前 2ed9947 为 403 热修版本）
 **上游快照**：`pricing_version=a42d372ccf0b5dd13ecf71203521f9d2`，100 个模型 / 19 个可分配分组
 **同步状态**：最近一次同步 `success`，0 错误，9 条定价全部导入
 **实测规模**：124 项（文本 66 / 图片 10 / 视频 48），全部为真实付费调用
@@ -475,7 +475,7 @@ A3 新增两个**可选、向后兼容**的能力字段：旧客户端忽略即�
 | 新增 35 个展示名能力行 | `source=display-migration`，由对应 API ID 能力行迁移；`verification.status=declared`，并注明「上游已合并该展示名，变体差异待实测」 |
 | `model_call_capability_seed` 与生产表同步 | seed 110 行（原 77 行 - 2 个逻辑 ID + 35 个展示名）；生产表 110 行 |
 | Seedance 时长口径 | 生产 28 条 `duration_min` 已改为 5；seed 中所有 Seedance 行 `duration_min≥5` |
-| 逻辑 ID 下线 | `seedance2-480p-second` / `-noref` 从渠道、abilities、能力表、seed 中移除；渠道 1001–1003 已置为 `status=0` |
+| 逻辑 ID 下线 | `seedance2-480p-second` / `-noref` 从渠道、abilities、能力表、seed 与插件模型注册表移除；渠道 1001–1003 已置为 `status=0`。镜像 `harness-api-20261214-466e559` 实测两者已返回 503 |
 
 #### 3.6.3 9:16 竖屏受控实测（含成片分辨率核验）
 
