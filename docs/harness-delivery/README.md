@@ -21,13 +21,13 @@
 >
 > **2026-12-14 全量实测（124 项真实付费调用）**：图片 **10/10 通过**；文本 **56/66 通过**（其余为上游型号不可用或瞬时限流）；视频 **18 个 completed、1 个上游失败、17 个上游任务卡死 70+ 分钟**（任务 ID 清单见 3.5.3），另有 12 个提交失败中 10 个为测试参数问题、2 个为本地逻辑 ID 被同步清理。同步状态 `success`，0 错误。
 
-> **当前线上版本**：`harness-api-20261214-466e559`（commit `466e5599b`）——含 403 配置修复、35 个展示名能力行、逻辑 ID 下线与 PAI Wan `aspect_ratio` 明确拒绝。
+> **当前线上版本**：`harness-api-20261214-aa9adb7`（commit `aa9adb741`）——含 403 配置修复、35 个展示名能力行、逻辑 ID 下线、PAI Wan `aspect_ratio` 明确拒绝，以及展示名计费判定与 Kling 参考视频修正。
 
 > **2026-12-14 403 热修与复核（追加）**
 >
 > Harness 163 型号纯 HTTP 实测全部 403，根因是我方分组对齐时删除了内部令牌仍在使用的旧组（`TA-seedance分组` 及 `default`/`vip`），属**我方配置回归**。已修复：16 种旧组令牌 1:1 迁移到新组、`UserUsableGroups`/`GroupRatio` 补回 `default`/`vip`/`svip`/`admin`；token 5 与 default 令牌请求 `/v1/models` 已恢复 200。
 >
-> 同步完成：35 个展示名能力行补齐、`seed` 110 行与生产一致、两个逻辑 ID 已从渠道/能力表/seed 下线。9:16 受控实测（ffprobe 核验成片）：Kling/HappyHorse/Grok 输出 720×1280/704×1280 竖屏；**Wan 与 Seedance 不接受 `aspect_ratio`，Wan 默认 854×480 横屏**。35 笔历史任务按 `harness_request_id` 可查到 35 条 B1 事件，B3 合计 9,140,000 quota = 18.28 USD，未发现重复扣费。
+> 同步完成：35 个展示名能力行补齐、`seed` 110 行与生产一致、两个逻辑 ID 已从渠道/能力表/seed 下线。9:16 受控实测（ffprobe 核验成片）：Kling/HappyHorse/Grok 输出 720×1280/704×1280 竖屏；**PAI Wan 展示名（`Wan 3.0 *`）与 Seedance 不接受 `aspect_ratio`（PAI Wan 默认 854×480 横屏），但 TA Wan API ID（`wan3.0-video-*`）支持 9:16，成片 480×854**。35 笔历史任务按 `harness_request_id` 可查到 35 条 B1 事件，B3 合计 9,140,000 quota = 18.28 USD，未发现重复扣费。
 >
 > 详见 [A3 文档 3.5 / 3.6 节](./A3-model-catalog-update.md#36-2026-12-14-403-回归热修能力行补齐与-916-实测)。163 项复测需 Harness 用自己的 JWT 执行，我方无法代签。
 
