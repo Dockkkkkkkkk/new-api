@@ -266,8 +266,6 @@ const PAI_MODELS = {
   "seedance2-480p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
   "seedance2-480p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
   "seedance2-480p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
-  "seedance2-480p-second": { kind: "second", minSeconds: 5, maxSeconds: 15 },
-  "seedance2-480p-second-noref": { kind: "second", minSeconds: 5, maxSeconds: 15 },
   "seedance2-720p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
   "seedance2-720p-second-2": { kind: "second", minSeconds: 5, maxSeconds: 60, rangeUnconfirmed: true },
   "seedance2-1080p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 15 },
@@ -637,8 +635,9 @@ function modelProfile(model) {
     return Object.assign({}, base, {
       displayModel: true,
       minSeconds: needsFiveSecondFloor ? Math.max(base.minSeconds || 0, 5) : base.minSeconds,
-      // The renamed Seedance catalogue no longer accepts aspect_ratio at all.
-      omitAspectRatio: model.indexOf("Seedance") === 0,
+      // The renamed Seedance and Wan per-second catalogue no longer accepts
+      // aspect_ratio at all; the TA Wan ids keep their aspect support.
+      omitAspectRatio: model.indexOf("Seedance") === 0 || model.indexOf("Wan 3.0") === 0,
     });
   }
   if (typeof model === "string" && Object.prototype.hasOwnProperty.call(PAI_MODELS, model)) {

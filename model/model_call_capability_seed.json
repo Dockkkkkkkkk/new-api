@@ -16561,7 +16561,14 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [],
+    "aspect_ratios": [
+      "adaptive",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
     "resolutions": [
       "1080p"
     ],
@@ -16591,7 +16598,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -16821,7 +16828,14 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [],
+    "aspect_ratios": [
+      "adaptive",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
     "resolutions": [
       "480p"
     ],
@@ -16851,7 +16865,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -17081,7 +17095,14 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [],
+    "aspect_ratios": [
+      "adaptive",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
     "resolutions": [
       "720p"
     ],
@@ -17111,7 +17132,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -17341,7 +17362,14 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [],
+    "aspect_ratios": [
+      "adaptive",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
     "resolutions": [
       "1080p"
     ],
@@ -17371,7 +17399,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -17601,7 +17629,14 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [],
+    "aspect_ratios": [
+      "adaptive",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
     "resolutions": [
       "480p"
     ],
@@ -17631,7 +17666,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -17861,7 +17896,14 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [],
+    "aspect_ratios": [
+      "adaptive",
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
     "resolutions": [
       "720p"
     ],
@@ -17891,7 +17933,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
     "verification": [
       {
         "input_mode": "text_to_video",
