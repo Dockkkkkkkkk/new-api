@@ -325,6 +325,64 @@ A3 新增两个**可选、向后兼容**的能力字段：旧客户端忽略即�
 
 > V2 XLSX/DOCX 能力交付物生成于上述两个字段之前，尚不包含 `max_reference_audios` / `supports_auto_duration`；待代码验证通过后重新生成，本文档不宣称它们已包含这两个字段。
 
+### 3.4 2026-12-13/14 上游分组与视频契约变更及对齐记录
+
+> 本节记录 2026-12-13 供应商周末运维后的真实状态、我方已执行的对齐动作，以及 2026-12-14 的生产实测结果。**当前视频调用口径以本节为准**，3.1–3.3 与第 12 号文档中的旧模型清单（2026-11-23 快照）已过期。
+
+#### 3.4.1 供应商侧变更（已实测确认）
+
+| 项 | 变更前 | 变更后 |
+| --- | --- | --- |
+| 可分配分组 | 21 个按厂商/计费方式命名的组 | **19 个按 `A（号池）/S（直连）` 命名的组**，另保留 `TA-其他视频模型分组`、`video-line-v1-*`、`图片*`、`Max plan-视频专区`、`Wan 按秒`、`Magi 按秒`、`seedance-系列视频（按秒）` |
+| 模型总数 | 116 | **100** |
+| 视频模型命名 | API ID（如 `seedance2-480p-second-1`） | **展示名**（`Seedance 2.0 720P`、`Wan 3.0 480P`、`Kling 4.0 1080P`、`HappyHorse 1.1 720P`、`Magi 2 1080P`），变体合并 |
+| 文本/图片模型 | API ID | 基本保持 API ID |
+| 旧 API ID | — | **仍可作为别名路由**，但必须遵守新字段契约 |
+| 上游任务插件 | `sora@1.1.8` | **`sora@1.1.13`**，新增「正式路由」（formal route）入参校验 |
+| 视频请求契约 | `seconds` 可为 4 起；接受 `aspect_ratio` / `size` / `resolution` | **`seconds`/`duration` 最小 5 秒**；**不接受** `aspect_ratio` / `size` / `resolution`（返回 `Unsupported formal route input`） |
+| 新增模型 | — | `gpt-6.3-astra`、`gpt-6.1-sol-Ultrafast`、`gpt-6.2-astra-Ultrafast`、`gpt-6.2-sol-Ultrafast`、`gemini-4-carbon-high`、`magi2-1080p-onc`（展示名 `Magi 2 1080P`）等 |
+
+订阅侧影响：2026-12-13 的自动同步把渠道 `models` 按上游新列表重写为展示名，导致使用旧 API ID 的调用出现「目录有、调用无路由」。**这不是目录口径问题，是上游改名后的同步副作用。**
+
+#### 3.4.2 我方已执行的对齐（2026-12-14）
+
+| 动作 | 结果 |
+| --- | --- |
+| 上游令牌分组 | 15 个失效令牌改到新组；`pai-wan3.0-按秒` 移至 `Wan 按秒`；改前全部返回「无权访问 XXX 分组」，改后 403 消失，真实调用 200 |
+| 生产渠道 `group` + `models` | 21 个渠道更新；**同时保留旧 API ID（作为别名）与上游展示名**，共 307 条 abilities |
+| 渠道插件绑定 | **补回 `settings.task_extend_plugin_keys=["supplyvideo"]`**（12 个 type-60 视频渠道）。缺失时所有视频请求返回 `invalid api platform: 60` |
+| `GroupRatio` | 19 个新组按上游倍率写入（0.75/0.65/0.51/0.45/0.4/0.38/0.15/0.05/1） |
+| `pricing_group_order` | 19 个新组按倍率升序 |
+| `UserUsableGroups` | 19 个新组及其描述，令牌分组鉴权恢复 |
+
+备份：变更前已在生产服务器留存三份完整备份（channels / abilities / options，2026-12-13 两份、2026-12-14 一份），可按需回滚。
+
+#### 3.4.3 2026-12-14 真实付费实测
+
+| 类别 | 结果 |
+| --- | --- |
+| 视频（按新契约：`seconds=5`、不带 `aspect_ratio`） | `seedance2-480p-second-1`、`kling4-720p-second-no-video`、`wan3.0-video-480p` **三个代表模型全部 `completed 100%`** |
+| 视频（旧测试口径：`seconds=4` + `aspect_ratio`） | 0/79 接受：400（时长低于 5 / 字段不支持）+ 502（突发并发限流）+ `invalid_api_platform`（展示名模型不在插件列表） |
+| 文本 | 首轮重度并发 41/66；国模/Grok 的 502 为瞬时限流，重测 200；真实不可用：`gemini-4-argon`(404)、`gemini-4-carbon`/`hydrogen`/`neon`(403)、`gemini-4-carbon-high`(503)、`gpt-6.1-terra`(503 上游繁忙) |
+| 图片 | GPT Image 4 个经 `/v1/images/generations` 200；Nano Banana 6 个**必须**走 `/v1beta/models/{URL编码模型}:generateContent`，走 OpenAI 图片端点会返回 500 |
+
+#### 3.4.4 剩余待修（需要改插件代码并重新构建镜像）
+
+| # | 问题 | 修法 | 影响范围 |
+| --- | --- | --- | --- |
+| 1 | 能力目录 `duration_min=4`，上游要求 ≥5 | 更新能力行与插件 PAI 家族 `minSeconds` | 全部 Seedance 按秒 |
+| 2 | 插件对 PAI/Wan 家族仍发送 `aspect_ratio` | 新契约下不再发送 | 全部视频 |
+| 3 | 展示名模型（`Wan 3.0 *`、`Magi 2 1080P`）不在 `supplyvideo` 模型列表 | 插件 models 增补，或将 A3 统一改为展示名 | Wan / Magi |
+| 4 | 同步报 27 个定价导入错误（`usage key "reference_seconds" is not declared`） | 插件 `usageSchema` 补 `seconds` / `output_seconds` / `input_seconds` / `reference_seconds` | 按秒计费模型的定价导入 |
+| 5 | A3 模型命名策略未定 | 二选一：统一用上游展示名，或保留 API ID 别名并锁定 | Harness 契约 |
+
+#### 3.4.5 给 Harness 的当前调用建议
+
+- 视频调用：`seconds` 取 **≥5** 的整数；**不要**发送 `aspect_ratio`、`size`、`resolution`。
+- 模型 ID：优先使用 A3 `models[]` 公布的 ID；上游展示名与旧 API ID 目前均可路由，但以 A3 为准。
+- 图片：Nano Banana 走 Gemini 原生 `generateContent`，GPT Image 走 OpenAI `images/generations`，以 `model_capabilities.*.request_contract.name` 为准。
+- 突发并发请控制在低速率（建议 ≥3 秒间隔），否则上游会返回 502。
+
 ## 4. Harness 接入要点
 
 | 展示分区 | 使用的 `data[].id` | 识别规则 | 调用头 |
