@@ -447,6 +447,56 @@ A3 新增两个**可选、向后兼容**的能力字段：旧客户端忽略即�
 - **视频链路已验证可用**：18 个模型完成出片，覆盖 Seedance 2.0/2.5、Wan、Kling、HappyHorse、Grok 展示名；失败集中在**上游队列卡死**（17 个）与两项本地逻辑 ID 策略。
 - 同步链路已修复：0 错误、定价全部导入、连续同步 0 变更。
 
+### 3.6 2026-12-14 403 回归热修、能力行补齐与 9:16 实测
+
+#### 3.6.1 403 回归：根因与修复（我方配置问题）
+
+**现象**：Harness 以 163 个型号纯 HTTP 全量实测，`GET /v1/models` 与全部模型调用均返回 `403 无权访问 TA-seedance分组 分组`，未进入渠道选路。
+
+**根因**：Harness JWT 映射的内部令牌为 token id=5（`codeplanvip`），其 `tokens.group` 是 `TA-seedance分组`。2026-12-14 分组对齐时把 `UserUsableGroups` 整体替换为上游 19 个新组，删除了该旧组；同一操作还删除了 `default` 与 `vip`，导致 **85 个 default 组令牌与 18 个 vip 组令牌同样会 403**。这是**我方配置回归**，不是模型或 Harness 侧问题。
+
+**修复（配置级，未改鉴权代码）**：
+
+| 动作 | 结果 |
+| --- | --- |
+| 16 种旧组名令牌按 1:1 迁移到新组（倍率保持不变） | ✅ |
+| `UserUsableGroups` 补回 `default` / `vip` / `svip` / `admin` | ✅ |
+| `GroupRatio` 补回上述 4 组（倍率 1） | ✅ |
+| token 5 组变为 `Max plan-视频专区`（倍率同 1） | ✅ |
+| 用 token 5 实际请求 `GET /v1/models` | **200**（修复前 403） |
+| 用 default 组令牌请求 | **200** |
+
+> 说明：`/v1/models` 200 证明令牌鉴权层已恢复，但**不等于 163 个模型调用全部通过**。真正的 163 项复测需 Harness 使用自己的 JWT 执行；我方无法代签其 JWT。
+
+#### 3.6.2 能力行补齐与历史逻辑 ID 下线
+
+| 动作 | 说明 |
+| --- | --- |
+| 新增 35 个展示名能力行 | `source=display-migration`，由对应 API ID 能力行迁移；`verification.status=declared`，并注明「上游已合并该展示名，变体差异待实测」 |
+| `model_call_capability_seed` 与生产表同步 | seed 110 行（原 77 行 - 2 个逻辑 ID + 35 个展示名）；生产表 110 行 |
+| Seedance 时长口径 | 生产 28 条 `duration_min` 已改为 5；seed 中所有 Seedance 行 `duration_min≥5` |
+| 逻辑 ID 下线 | `seedance2-480p-second` / `-noref` 从渠道、abilities、能力表、seed 中移除；渠道 1001–1003 已置为 `status=0` |
+
+#### 3.6.3 9:16 竖屏受控实测（含成片分辨率核验）
+
+测试条件：`seconds=5`、`aspect_ratio=9:16`、同一提示词；成片下载后用 ffprobe 读取实际分辨率，**不以 HTTP 200 作为竖屏证据**。
+
+| 家族 / 模型 | 传 `aspect_ratio=9:16` | 成片实际分辨率 | 结论 |
+| --- | --- | --- | --- |
+| Wan 3.0 480P | **400 `Unsupported formal route input`** | — | **不接受 `aspect_ratio`**；不传时正常出片，成片 **854×480 横屏**，竖屏不可控 |
+| Kling 4.0 720P | 200 | **720×1280** | 支持 9:16 |
+| HappyHorse 1.1 720P | 200 | **720×1280** | 支持 9:16 |
+| Grok Video 1.5 720P | 200 | **704×1280** | 支持 9:16 |
+| Seedance 展示名 | 400（插件层拒绝） | — | 一律不接受 `aspect_ratio`（见 3.4.4 #2） |
+
+**给 Harness 的结论**：横竖屏控制只在 Kling / HappyHorse / Grok 可用；Wan 与 Seedance 不支持 `aspect_ratio`，Wan 默认输出横屏，不能把「自动补 16:9/auto」当成竖屏支持。
+
+#### 3.6.4 12-11 遗留 35 笔任务 B1/B3 核账（更正口径）
+
+按 `harness_request_id` 查询：**35 个请求均存在 B1 `stream=ue` 事件**（各 1 条），B1 用量来源为 token/unavailable（异步媒体无上游用量时的既有设计）；B3 已结算，35 个任务 quota 合计 **9,140,000**，即 **18.28 USD**，与 B3 结算金额一致，**暂未发现重复扣费**。
+
+此前「B1 命中 0/35」的表述应更正为：按 `harness_request_id` 可查到 35 条 B1 事件；B1 Token 字段为空不代表未产生事件。
+
 ## 4. Harness 接入要点
 
 | 展示分区 | 使用的 `data[].id` | 识别规则 | 调用头 |

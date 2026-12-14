@@ -1278,6 +1278,667 @@
     "reference_video_billing": "none"
   },
   {
+    "model_name": "Magi 2 1080P",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16",
+      "adaptive"
+    ],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径）。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID magi2-1080p-once-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "Excel 2026-11-26【停用，仅历史价】USD 1.30/次",
+    "internal_note": "Excel 2026-11-26 将 seedance2-1080p-once 标为【停用，仅历史价】USD 1.30/次；生产 A3 2026-12-09 仍列为在售，故按生产清单收录，价格/能力暂用历史行，待生产复核。历史：4–15秒，9图/3视频/3音频，标准入口透传已修复但实单组合未全验；逐行画幅待核。；Excel 标注停用/仅历史价，能力状态置为 unknown 待复核",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Magi 2 1080P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16",
+      "adaptive"
+    ],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径）。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID magi2-1080p-once-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "Excel 2026-11-26【停用，仅历史价】USD 1.30/次",
+    "internal_note": "Excel 2026-11-26 将 seedance2-1080p-once 标为【停用，仅历史价】USD 1.30/次；生产 A3 2026-12-09 仍列为在售，故按生产清单收录，价格/能力暂用历史行，待生产复核。历史：4–15秒，9图/3视频/3音频，标准入口透传已修复但实单组合未全验；逐行画幅待核。；Excel 标注停用/仅历史价，能力状态置为 unknown 待复核",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.0 1080P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-1080p-once 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "Excel 2026-11-26【停用，仅历史价】USD 1.30/次",
+    "internal_note": "Excel 2026-11-26 将 seedance2-1080p-once 标为【停用，仅历史价】USD 1.30/次；生产 A3 2026-12-09 仍列为在售，故按生产清单收录，价格/能力暂用历史行，待生产复核。历史：4–15秒，9图/3视频/3音频，标准入口透传已修复但实单组合未全验；逐行画幅待核。；Excel 标注停用/仅历史价，能力状态置为 unknown 待复核",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.0 720P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 0,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图不单独计次；该档参考视频实测被拒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-720p-once-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.83/次",
+    "internal_note": "Excel 2026-11-26：720P 按次，4–15秒，9图/3视频/3音频上游声明，但 2026-11-08 参考视频实测返回 VIDEO_REF_BLOCKED，故 max_reference_videos=0；11/25 图片输入5秒样本通过但采用未证实；按次只收1次；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.0 Fast 480P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 seedance2.5-720p-once 结构模板生成，规格待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 1.13/次（生效表达式；公开描述残留1.58，以表达式为准）",
+    "internal_note": "Excel 2026-11-26：2.5 720P 按次，5–30秒，30图/10视频/10音频；生效表达式 tier(per_video,1.13)，公开描述残留1.58 以生效表达式为准；11/25 参考视频5秒样本通过但画面利用未证；来源降权；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.0 Fast 720P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 seedance2.5-720p-once 结构模板生成，规格待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 1.13/次（生效表达式；公开描述残留1.58，以表达式为准）",
+    "internal_note": "Excel 2026-11-26：2.5 720P 按次，5–30秒，30图/10视频/10音频；生效表达式 tier(per_video,1.13)，公开描述残留1.58 以生效表达式为准；11/25 参考视频5秒样本通过但画面利用未证；来源降权；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.5 480P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 seedance2.5-720p-once 结构模板生成，规格待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 1.13/次（生效表达式；公开描述残留1.58，以表达式为准）",
+    "internal_note": "Excel 2026-11-26：2.5 720P 按次，5–30秒，30图/10视频/10音频；生效表达式 tier(per_video,1.13)，公开描述残留1.58 以生效表达式为准；11/25 参考视频5秒样本通过但画面利用未证；来源降权；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.5 720P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-720p-once 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 1.13/次（生效表达式；公开描述残留1.58，以表达式为准）",
+    "internal_note": "Excel 2026-11-26：2.5 720P 按次，5–30秒，30图/10视频/10音频；生效表达式 tier(per_video,1.13)，公开描述残留1.58 以生效表达式为准；11/25 参考视频5秒样本通过但画面利用未证；来源降权；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.5 Flash 480P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 0,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按条固定价，每次生成计1条，不乘秒数；参考视频0段；图片不单独计费。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-flash-480p-once-2 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.85/条",
+    "internal_note": "Excel 2026-11-26：Flash 480P 按次，5–30秒，图片10/视频0/音频5；官方精确版本映射待核；2026-11-25 图片输入5秒成片854x480，图片主体相符但采用未证实；按次不乘秒；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.5 Flash 720P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 0,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按条固定价，每次生成计1条，不乘秒数；参考视频0段；图片不单独计费。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-flash-720p-once-2 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 1.20/条",
+    "internal_note": "Excel 2026-11-26：Flash 720P 按次，5–30秒，图片10/视频0/音频5；官方精确版本映射待核；2026-11-25 图片输入5秒成片1280x720，图片主体相符但采用未证实；按次不乘秒；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Wan 3.0 1080P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 2,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径，不推定免费）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID wan3-1080p-once 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.89/次",
+    "internal_note": "Excel 2026-11-26：Wan 1080P 按次，2–30秒，10图/5视频/5音频；参考能力待确认，11/25 参考视频样本画面不符；资源每日有限；按次只收1次；6种画幅按系列声明，逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Wan 3.0 720P（Max Plan）",
+    "resource_pool": "plan",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 2,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "per_request",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径，不推定免费）。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID wan3-720p-once 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.89/次",
+    "internal_note": "Excel 2026-11-26：Wan 720P 按次，2–30秒，10图/5视频/5音频；参考能力待确认，11/25 参考视频样本画面不符；资源每日有限；按次只收1次；6种画幅按系列声明，逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
     "model_name": "gemini-omni-1.1-flash-1080p-10s",
     "resource_pool": "plan",
     "kind": "video",
@@ -1640,15 +2301,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -1678,7 +2331,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -1942,15 +2595,7 @@
       "last_frame",
       "reference_image"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -1980,7 +2625,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图不单独计次；该档参考视频实测被拒。",
+    "billing_note": "按次固定价，不乘秒数；参考图不单独计次；该档参考视频实测被拒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -2195,15 +2840,7 @@
       "last_frame",
       "reference_image"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -2233,7 +2870,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图不单独计次；上游声明0段参考视频。",
+    "billing_note": "按次固定价，不乘秒数；参考图不单独计次；上游声明0段参考视频。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -2449,15 +3086,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -2487,7 +3116,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -2752,15 +3381,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -2790,7 +3411,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -3055,15 +3676,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -3093,7 +3706,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -3358,15 +3971,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -3396,7 +4001,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该次仍收1次）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -3660,15 +4265,7 @@
       "last_frame",
       "reference_image"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -3698,7 +4295,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按条固定价，每次生成计1条，不乘秒数；参考视频0段；图片不单独计费。",
+    "billing_note": "按条固定价，每次生成计1条，不乘秒数；参考视频0段；图片不单独计费。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -3913,15 +4510,7 @@
       "last_frame",
       "reference_image"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -3951,7 +4540,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按条固定价，每次生成计1条，不乘秒数；参考视频0段；图片不单独计费。",
+    "billing_note": "按条固定价，每次生成计1条，不乘秒数；参考视频0段；图片不单独计费。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -4167,14 +4756,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -4204,7 +4786,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径，不推定免费）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径，不推定免费）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -4434,14 +5016,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -4471,7 +5046,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "per_request",
-    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径，不推定免费）。",
+    "billing_note": "按次固定价，不乘秒数；参考图/参考视频不额外计次（该行历史口径，不推定免费）。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -4688,6 +5263,344 @@
     "internal_cost": "USD 0.89/次",
     "internal_note": "Excel 2026-11-26：Wan 720P 按次，2–30秒，10图/5视频/5音频；参考能力待确认，11/25 参考视频样本画面不符；资源每日有限；按次只收1次；6种画幅按系列声明，逐行画幅待核。",
     "source": "excel+supplier_doc",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Grok Video 1.5 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [
+      "1:1",
+      "16:9",
+      "9:16",
+      "3:2",
+      "2:3"
+    ],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 1,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 7,
+    "max_reference_videos": 0,
+    "max_reference_audios": 0,
+    "supports_first_frame": true,
+    "supports_last_frame": false,
+    "supports_audio": false,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按最终 output_seconds 计费；参考图不单独计秒；当前入口不接受参考视频。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID grok-video1.5-720p-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.03/实际输出秒",
+    "internal_note": "Excel 2026-11-12：720P，1–15整数秒，文生/单首帧/最多7张参考图，当前入口不接受视频输入；历史720P基础生成及扣费样本通过；480P 档已停用并排除。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "HappyHorse 1.1 1080P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 3,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 0,
+    "max_reference_audios": 0,
+    "supports_first_frame": true,
+    "supports_last_frame": false,
+    "supports_audio": false,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按最终计费 output_seconds 结算；参考图不单独计秒；当前入口不接受参考视频。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID happyhorse1.1-1080p-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.11/实际输出秒",
+    "internal_note": "Excel 2026-11-12：1080P，3–15整数秒，文生/单首帧/最多9张参考图三种模式互斥；基础生成及扣费有历史样本；不同素材组合未视为全部通过。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "HappyHorse 1.1 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [
+      "16:9",
+      "9:16",
+      "1:1",
+      "4:3",
+      "3:4"
+    ],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 3,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 0,
+    "max_reference_audios": 0,
+    "supports_first_frame": true,
+    "supports_last_frame": false,
+    "supports_audio": false,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按最终计费 output_seconds 结算；参考图不单独计秒；当前入口不接受参考视频。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID happyhorse1.1-720p-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.08/实际输出秒",
+    "internal_note": "Excel 2026-11-12：720P，3–15整数秒，文生/单首帧/最多9张参考图三种模式互斥；基础生成及扣费有历史样本；不同素材组合未视为全部通过。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "HappyHorse 1.1 Edit 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "video_edit"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 0,
+    "duration_max": 0,
+    "duration_step": 0,
+    "fixed_durations": [],
+    "max_reference_images": 0,
+    "max_reference_videos": 0,
+    "max_reference_audios": 0,
+    "supports_first_frame": false,
+    "supports_last_frame": false,
+    "supports_audio": false,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_edit_v1",
+      "endpoint": "/v1/videos",
+      "action": "video-edit",
+      "url_field": "url",
+      "resolution_field": "resolution",
+      "audio_setting_field": "audio_setting",
+      "seconds_field": null,
+      "aspect_ratio_field": null
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按最终计费 output_seconds 结算；参考视频不单独计输入秒（该样本）；编辑入口不接受 seconds/duration/size/aspect_ratio。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID happyhorse1.1-720p-edit-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.08/计费输出秒",
+    "internal_note": "Excel 2026-11-12：独立720P视频编辑入口，action=video-edit，顶层 url 必填 HTTPS 参考视频，audio_setting 仅 origin，不传 seconds/duration/size/ratio/aspect_ratio；2026-11-26 一次5计费输出秒样本净扣 USD 0.40。该行 input_mode 用 reference_video 表示编辑视频输入，与基础生成型号的参考视频能力不同；输出时长随输入视频，3–15 为家族声明上限而非可选参数。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Kling 4.0 1080P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [
+      "auto",
+      "16:9",
+      "9:16",
+      "1:1",
+      "21:9"
+    ],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 3,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 0,
+    "max_reference_audios": 0,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": false,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按实际输出秒结算；参考图不单独计秒；该 no-video 档不接受参考视频。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID kling4-1080p-second-no-video 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.29/实际输出秒",
+    "internal_note": "Excel 2026-11-12：1080P，3–30整数秒；文生、图片参考或关键帧，最多10图，不接受参考视频；无视频输入历史样本通过，其他素材组合未全验。",
+    "source": "display-migration",
+    "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Kling 4.0 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image"
+    ],
+    "aspect_ratios": [
+      "auto",
+      "16:9",
+      "9:16",
+      "1:1",
+      "21:9"
+    ],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 3,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 0,
+    "max_reference_audios": 0,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": false,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按实际输出秒结算；参考图不单独计秒；该 no-video 档不接受参考视频。",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID kling4-720p-second-no-video 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.19/实际输出秒",
+    "internal_note": "Excel 2026-11-12：720P，3–30整数秒；文生、图片参考或关键帧，最多10图，不接受参考视频；无视频输入历史样本通过，其他素材组合未全验。",
+    "source": "display-migration",
     "reference_video_billing": "none"
   },
   {
@@ -5085,6 +5998,924 @@
     "internal_note": "Excel 2026-11-13：768P 首尾帧型号，images 按首帧、尾帧顺序，配置1–2图，本次5秒首尾帧样本通过；视频/音频参考未逐项实测；6种画幅按插件声明，逐行画幅待核。",
     "source": "excel+supplier_doc",
     "reference_video_billing": "none"
+  },
+  {
+    "model_name": "Seedance 2.0 1080P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-1080p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.26/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.26；无参考：生成秒×0.26）",
+    "internal_note": "Excel 2026-11-25：1080P 一笔5秒参考视频样本通过，成片1920x1080；按计费秒表达式，2026-11-09 5+4.2+4.2→14计费秒样本核验；逐行画幅仅写全比例，按插件集合声明，逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 480P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-480p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.07/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.07；无参考：生成秒×0.07）",
+    "internal_note": "Excel 2026-11-25：480P 一笔5秒参考视频样本通过，成片864x496；2026-11-30 改价后 5+5.056→11计费秒样本净扣 USD 0.77；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 4K",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "4K"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-4k-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.52/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.52；无参考：生成秒×0.52）",
+    "internal_note": "Excel 2026-11-25：4K 一笔5秒参考视频样本通过，成片3840x2160；0.52新售价仅保存/回读确认，未新增该价实扣样本；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-720p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.07/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.07；无参考：生成秒×0.07）",
+    "internal_note": "Excel 2026-11-25：720P 一笔5秒参考视频样本通过；2026-11-30 改价后 5+5.056→11计费秒样本净扣 USD 0.77；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 Fast 480P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-fast-480p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.05/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.05；无参考：生成秒×0.05）",
+    "internal_note": "Excel 2026-11-25：Fast 480P 一笔5秒参考视频样本通过；2026-11-30 改价后 5+5.056→11计费秒样本净扣 USD 0.55；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 Fast 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-fast-720p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.07/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.07；无参考：生成秒×0.07）",
+    "internal_note": "Excel 2026-11-25：Fast 720P 一笔5秒参考视频样本通过；2026-11-30 改价后 5+5.056→11计费秒样本净扣 USD 0.77；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 Mini 480P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-mini-480p-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.04/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.04；无参考：生成秒×0.04）",
+    "internal_note": "Excel 2026-11-25：Mini 480P 一笔5秒参考视频样本通过；2026-11-09 5+4.2+4.2→14计费秒样本核验；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.0 Mini 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-mini-720p-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.05/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.05；无参考：生成秒×0.05）",
+    "internal_note": "Excel 2026-11-25：Mini 720P 一笔5秒参考视频样本通过；2026-11-09 5+4.2+4.2→14计费秒样本核验；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.5 1080P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-1080p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.47/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.47；无参考：生成秒×0.47）",
+    "internal_note": "Excel 2026-11-25：1080P 一笔5秒参考视频样本通过；2026-11-09 5+4.2+4.2→14计费秒样本核验；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.5 480P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-480p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.08/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.08；无参考：生成秒×0.08）",
+    "internal_note": "Excel 2026-11-25：480P 一笔5秒参考视频样本通过；2026-11-09 5+4.2+4.2→14计费秒样本核验；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.5 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 30,
+    "max_reference_videos": 10,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-720p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.12/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.12；无参考：生成秒×0.12）",
+    "internal_note": "Excel 2026-11-25：720P 一笔5秒参考视频样本通过；2026-11-30 改价后 5+5.056→11计费秒样本净扣 USD 1.32；2026-11-11 供应声明参考视频时长计入生成时长，当前计量待核；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Seedance 2.5 Flash 480P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "无参考按生成秒×0.05；带参考按生成秒×0.09＋ceil(实际参考总秒)×0.05；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-flash-480p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "无参考 USD 0.05/生成秒；带参考 生成秒×0.09＋ceil(实际参考总秒)×0.05",
+    "internal_note": "Excel 2026-11-16：公开请求5–30秒，来源声明4–30秒（4秒待核）；参考视频最多5段，仅单个5.055秒参考+5秒生成样本有证据；最新两段式价格仅配置回读，未按新价重跑付费样本；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "separate_reference_price"
+  },
+  {
+    "model_name": "Seedance 2.5 Flash 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 5,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 10,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "无参考按生成秒×0.06；带参考按生成秒×0.13＋ceil(实际参考总秒)×0.065；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2.5-flash-720p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "无参考 USD 0.06/生成秒；带参考 生成秒×0.13＋ceil(实际参考总秒)×0.065",
+    "internal_note": "Excel 2026-11-16：公开请求5–30秒，来源声明4–30秒（4秒待核）；参考视频最多5段，仅单个5.055秒参考+5秒生成样本有证据；最新两段式价格仅配置回读，未按新价重跑付费样本；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "separate_reference_price"
+  },
+  {
+    "model_name": "Seedance 2.5 Pro 4K",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "4K"
+    ],
+    "duration_min": 5,
+    "duration_max": 15,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 9,
+    "max_reference_videos": 3,
+    "max_reference_audios": 3,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID seedance2-4k-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.52/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.52；无参考：生成秒×0.52）",
+    "internal_note": "Excel 2026-11-25：4K 一笔5秒参考视频样本通过，成片3840x2160；0.52新售价仅保存/回读确认，未新增该价实扣样本；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Wan 3.0 1080P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "1080p"
+    ],
+    "duration_min": 2,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID wan3-1080p-second 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.12/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.12；无参考：生成秒×0.12）",
+    "internal_note": "Excel 2026-11-25：1080P 一笔5秒参考视频样本通过，成片1920x1080；2026-11-09 5+4.2+4.2→14计费秒样本核验；支持2–30整数秒与-1自动时长；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Wan 3.0 480P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "480p"
+    ],
+    "duration_min": 2,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID wan3-480p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.04/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.04；无参考：生成秒×0.04）",
+    "internal_note": "Excel 2026-11-25：480P 一笔5秒参考视频样本通过，成片854x480；2026-11-09 5+4.2+4.2→14计费秒样本核验；该行仅列16:9/9:16/1:1/4:3/3:4，adaptive 按系列声明，逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
+  },
+  {
+    "model_name": "Wan 3.0 720P",
+    "resource_pool": "video",
+    "kind": "video",
+    "input_modes": [
+      "text_to_video",
+      "first_frame",
+      "last_frame",
+      "reference_image",
+      "reference_video"
+    ],
+    "aspect_ratios": [],
+    "resolutions": [
+      "720p"
+    ],
+    "duration_min": 2,
+    "duration_max": 30,
+    "duration_step": 1,
+    "fixed_durations": [],
+    "max_reference_images": 10,
+    "max_reference_videos": 5,
+    "max_reference_audios": 5,
+    "supports_first_frame": true,
+    "supports_last_frame": true,
+    "supports_audio": true,
+    "supports_auto_duration": false,
+    "request_contract": {
+      "name": "openai_video_v1",
+      "endpoint": "/v1/videos",
+      "image_field": "image_with_roles",
+      "image_roles": [
+        "first_frame",
+        "last_frame",
+        "reference_image"
+      ],
+      "video_field": "video_with_roles",
+      "aspect_ratio_field": "aspect_ratio",
+      "seconds_field": "seconds",
+      "seconds_type": "integer"
+    },
+    "billing_basis": "billing_second",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
+    "verification": [
+      {
+        "status": "declared",
+        "note": "由 API ID wan3-720p-second-1 迁移；上游已合并该展示名，变体差异待实测"
+      }
+    ],
+    "internal_vendor": "供应商声明",
+    "internal_cost": "USD 0.07/计费秒（有参考：ceil(生成秒+实际参考总秒)×0.07；无参考：生成秒×0.07）",
+    "internal_note": "Excel 2026-11-25：720P 一笔5秒参考视频样本通过；2026-11-09 5+4.2+4.2→14计费秒样本核验；逐行画幅待核。",
+    "source": "display-migration",
+    "reference_video_billing": "additive_ceil"
   },
   {
     "model_name": "grok-video1.5-720p-second",
@@ -6350,15 +8181,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -6388,7 +8211,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -6653,15 +8476,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -6691,7 +8506,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -6946,309 +8761,6 @@
     "reference_video_billing": "additive_ceil"
   },
   {
-    "model_name": "seedance2-480p-second",
-    "resource_pool": "video",
-    "kind": "video",
-    "input_modes": [
-      "text_to_video",
-      "first_frame",
-      "last_frame",
-      "reference_image",
-      "reference_video"
-    ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
-    "resolutions": [
-      "480p"
-    ],
-    "duration_min": 5,
-    "duration_max": 15,
-    "duration_step": 1,
-    "fixed_durations": [],
-    "max_reference_images": 9,
-    "max_reference_videos": 3,
-    "max_reference_audios": 3,
-    "supports_first_frame": true,
-    "supports_last_frame": true,
-    "supports_audio": true,
-    "supports_auto_duration": false,
-    "request_contract": {
-      "name": "openai_video_v1",
-      "endpoint": "/v1/videos",
-      "image_field": "image_with_roles",
-      "image_roles": [
-        "first_frame",
-        "last_frame",
-        "reference_image"
-      ],
-      "video_field": "video_with_roles",
-      "aspect_ratio_field": "aspect_ratio",
-      "seconds_field": "seconds",
-      "seconds_type": "integer"
-    },
-    "billing_basis": "billing_second",
-    "billing_note": "按秒计费；Excel 无独立价格行，参考秒是否加计待核；参考图不单独计秒。",
-    "verification": [
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_video",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      }
-    ],
-    "internal_vendor": "供应商声明",
-    "internal_cost": "Excel 无独立供应价行（待核）",
-    "internal_note": "该名为插件 PAI_SECOND 别名，Excel 当前49条按秒明细无独立行，故价格/计费口径待核；能力按 Seedance 2.0 系列声明（9图/3视频、4–15秒）；逐行画幅待核。",
-    "source": "excel+supplier_doc",
-    "reference_video_billing": "additive_ceil"
-  },
-  {
     "model_name": "seedance2-480p-second-1",
     "resource_pool": "video",
     "kind": "video",
@@ -7259,15 +8771,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -7297,7 +8801,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -7562,15 +9066,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -7600,7 +9096,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -7865,15 +9361,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -7903,7 +9391,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -8158,259 +9646,6 @@
     "reference_video_billing": "additive_ceil"
   },
   {
-    "model_name": "seedance2-480p-second-noref",
-    "resource_pool": "video",
-    "kind": "video",
-    "input_modes": [
-      "text_to_video",
-      "first_frame",
-      "last_frame",
-      "reference_image"
-    ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
-    "resolutions": [
-      "480p"
-    ],
-    "duration_min": 5,
-    "duration_max": 15,
-    "duration_step": 1,
-    "fixed_durations": [],
-    "max_reference_images": 9,
-    "max_reference_videos": 0,
-    "max_reference_audios": 3,
-    "supports_first_frame": true,
-    "supports_last_frame": true,
-    "supports_audio": true,
-    "supports_auto_duration": false,
-    "request_contract": {
-      "name": "openai_video_v1",
-      "endpoint": "/v1/videos",
-      "image_field": "image_with_roles",
-      "image_roles": [
-        "first_frame",
-        "last_frame",
-        "reference_image"
-      ],
-      "video_field": "video_with_roles",
-      "aspect_ratio_field": "aspect_ratio",
-      "seconds_field": "seconds",
-      "seconds_type": "integer"
-    },
-    "billing_basis": "billing_second",
-    "billing_note": "按秒计费；该 -noref canary 仅禁止参考视频，参考图仍可用；Excel 无独立价格行，计费口径待核。",
-    "verification": [
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "text_to_video",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "first_frame",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "last_frame",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "21:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "16:9",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "4:3",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "1:1",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "3:4",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "9:16",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      },
-      {
-        "input_mode": "reference_image",
-        "aspect_ratio": "adaptive",
-        "status": "declared",
-        "evidence_request_id": "",
-        "note": ""
-      }
-    ],
-    "internal_vendor": "供应商声明",
-    "internal_cost": "Excel 无独立供应价行（待核）",
-    "internal_note": "该名为插件 -noref canary 别名，Excel 当前明细无独立行和价格，故价格/计费待核；max_reference_videos=0 依据插件仅在请求含 reference_video 时拒绝；图片能力保留；逐行画幅待核。",
-    "source": "excel+supplier_doc",
-    "reference_video_billing": "none"
-  },
-  {
     "model_name": "seedance2-4k-second",
     "resource_pool": "video",
     "kind": "video",
@@ -8421,15 +9656,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "4K"
     ],
@@ -8459,7 +9686,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -8724,15 +9951,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -8762,7 +9981,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -9027,15 +10246,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -9065,7 +10276,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -9330,15 +10541,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -9368,7 +10571,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -9633,15 +10836,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -9671,7 +10866,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -9936,15 +11131,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -9974,7 +11161,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -10239,15 +11426,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -10277,7 +11456,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -10542,15 +11721,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -10580,7 +11751,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -10845,15 +12016,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -10883,7 +12046,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -11148,15 +12311,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -11186,7 +12341,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -11451,15 +12606,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -11489,7 +12636,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -11754,15 +12901,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -11792,7 +12931,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -12057,15 +13196,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -12095,7 +13226,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -12360,15 +13491,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -12398,7 +13521,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -12663,15 +13786,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -12701,7 +13816,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -12966,15 +14081,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -13004,7 +14111,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -13269,15 +14376,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -13307,7 +14406,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。",
+    "billing_note": "按请求秒计费；历史样本未额外收参考秒；参考图不单独计秒，参考视频是否加秒待核。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -13572,15 +14671,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -13610,7 +14701,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "无参考按生成秒×0.05；带参考按生成秒×0.09＋ceil(实际参考总秒)×0.05；参考图不单独计秒。",
+    "billing_note": "无参考按生成秒×0.05；带参考按生成秒×0.09＋ceil(实际参考总秒)×0.05；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -13875,15 +14966,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "21:9",
-      "16:9",
-      "4:3",
-      "1:1",
-      "3:4",
-      "9:16",
-      "adaptive"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -13913,7 +14996,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "无参考按生成秒×0.06；带参考按生成秒×0.13＋ceil(实际参考总秒)×0.065；参考图不单独计秒。",
+    "billing_note": "无参考按生成秒×0.06；带参考按生成秒×0.13＋ceil(实际参考总秒)×0.065；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -14178,14 +15261,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -14215,7 +15291,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -14445,14 +15521,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -14482,7 +15551,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -14712,14 +15781,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -14749,7 +15811,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -14979,14 +16041,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -15016,7 +16071,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -15246,14 +16301,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -15283,7 +16331,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。",
+    "billing_note": "按计费秒结算；有参考时 ceil(生成秒+实际参考总秒)，无参考时按生成秒；参考图不单独计秒。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -15513,14 +16561,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -15550,7 +16591,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -15780,14 +16821,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -15817,7 +16851,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -16047,14 +17081,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -16084,7 +17111,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -16314,14 +17341,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "1080p"
     ],
@@ -16351,7 +17371,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -16581,14 +17601,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "480p"
     ],
@@ -16618,7 +17631,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
@@ -16848,14 +17861,7 @@
       "reference_image",
       "reference_video"
     ],
-    "aspect_ratios": [
-      "adaptive",
-      "16:9",
-      "9:16",
-      "1:1",
-      "4:3",
-      "3:4"
-    ],
+    "aspect_ratios": [],
     "resolutions": [
       "720p"
     ],
@@ -16885,7 +17891,7 @@
       "seconds_type": "integer"
     },
     "billing_basis": "billing_second",
-    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。",
+    "billing_note": "按最终计费 output_seconds 结算；参考图/参考视频不单独计秒（历史样本），不推定所有素材组合免费；支持 -1 自动时长。 | aspect_ratio 不支持（上游 formal route 拒收）",
     "verification": [
       {
         "input_mode": "text_to_video",
