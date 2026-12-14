@@ -1067,6 +1067,52 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			assert.NotContains(t, body, "aspect_ratio")
 			assert.NotContains(t, body, "image_with_roles")
 		})
+
+		t.Run("Seedance 2.5 Pro 4K display model uses 2.5 limits and rejects aspect_ratio", func(t *testing.T) {
+			decoded, err := supplyVideoDecode(t, plugin, "Seedance 2.5 Pro 4K", map[string]any{
+				"prompt": "a skyline", "seconds": 30,
+				"image_with_roles": supplyVideoRoles("reference_image", 12),
+			})
+			require.NoError(t, err)
+			body := decoded["requestBody"].(map[string]any)
+			assert.Equal(t, float64(30), body["seconds"])
+			assert.NotContains(t, body, "aspect_ratio")
+			facts := supplyVideoCall(t, plugin, "extractUsage", map[string]any{
+				"model": "Seedance 2.5 Pro 4K", "requestBody": body,
+			})
+			assert.Equal(t, float64(30), facts["seconds"])
+			assert.Equal(t, false, facts["has_reference_video"])
+
+			_, err = supplyVideoDecode(t, plugin, "Seedance 2.5 Pro 4K", map[string]any{
+				"prompt": "a skyline", "seconds": 5, "aspect_ratio": "16:9",
+			})
+			require.ErrorContains(t, err, "aspect_ratio is not supported")
+		})
+
+		t.Run("Kling display models keep optional reference_video while keeping resolution", func(t *testing.T) {
+			videoRoles := supplyVideoRoles("reference_video", 1)
+			for _, tc := range []struct {
+				model      string
+				resolution string
+			}{
+				{"Kling 4.0 720P", "720p"},
+				{"Kling 4.0 1080P", "1080p"},
+			} {
+				decoded, err := supplyVideoDecode(t, plugin, tc.model, map[string]any{
+					"prompt": "a dancer", "seconds": 5, "resolution": tc.resolution,
+				})
+				require.NoError(t, err, tc.model)
+				assert.Equal(t, map[string]any{"output_seconds": float64(0), "input_seconds": float64(0), "has_reference_video": false},
+					supplyVideoCall(t, plugin, "extractUsage", map[string]any{"model": tc.model, "requestBody": decoded["requestBody"]}))
+
+				decodedWithVideo, err := supplyVideoDecode(t, plugin, tc.model, map[string]any{
+					"prompt": "a dancer", "seconds": 5, "resolution": tc.resolution, "video_with_roles": videoRoles,
+				})
+				require.NoError(t, err, tc.model)
+				assert.Equal(t, map[string]any{"output_seconds": float64(0), "input_seconds": float64(0), "has_reference_video": true},
+					supplyVideoCall(t, plugin, "extractUsage", map[string]any{"model": tc.model, "requestBody": decodedWithVideo["requestBody"]}))
+			}
+		})
 	})
 
 	for _, tc := range []struct {
@@ -1239,6 +1285,12 @@ func TestSupplyVideoDriverResponsesAndArtifacts(t *testing.T) {
 			"seconds": float64(5), "output_seconds": float64(5),
 			"reference_seconds": float64(6), "input_seconds": float64(6),
 		}, facts)
+
+		displayFacts := supplyVideoCall(t, plugin, "extractUsageOnComplete", map[string]any{"model": "Seedance 2.5 Pro 4K"}, map[string]any{"status": "SUCCESS"}, body)
+		assert.Equal(t, map[string]any{
+			"seconds": float64(5), "output_seconds": float64(5),
+			"reference_seconds": float64(6), "input_seconds": float64(6),
+		}, displayFacts)
 	})
 
 	t.Run("openai_video renderer omits upstream identity and media URLs", func(t *testing.T) {
