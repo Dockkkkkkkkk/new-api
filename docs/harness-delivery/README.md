@@ -17,11 +17,11 @@
 >
 > 供应商 2026-12-13 周末运维后：可分配分组改为 19 个（A 号池 / S 直连），视频模型改为展示名（`Seedance 2.0 720P`、`Wan 3.0 480P` 等），上游任务插件升级 `sora@1.1.13`，视频请求契约变为 **`seconds`≥5 且不接受 `aspect_ratio`/`size`/`resolution`**。
 >
-> 我方已完成：15 个上游令牌改到新分组；21 个生产渠道 `group`+`models` 对齐（旧 API ID 作为别名保留）；补回 12 个视频渠道的 `task_extend_plugin_keys=["supplyvideo"]`；`GroupRatio`/`pricing_group_order`/`UserUsableGroups` 对齐 19 组。
+> 我方已完成：15 个上游令牌改到新分组；21 个生产渠道 `group`+`models` 对齐（旧 API ID 作为别名保留）；补回 12 个视频渠道的 `task_extend_plugin_keys=["supplyvideo"]`；`GroupRatio`/`pricing_group_order`/`UserUsableGroups` 对齐 19 组；`supplyvideo` 插件升级 1.5.3，支持全部 35 个上游展示名并按新契约（5 秒下限、拒绝 `aspect_ratio`）校验。
 >
-> 2026-12-14 真实付费实测：视频按新契约（`seconds=5`、不带 `aspect_ratio`）三个代表模型全部 `completed 100%`；GPT Image 200；Nano Banana 需走 Gemini 原生路径；文本国模/Grok 首轮 502 为瞬时限流、重测 200，Gemini 部分型号上游侧不可用。
+> **2026-12-14 全量实测（124 项真实付费调用）**：图片 **10/10 通过**；文本 **56/66 通过**（其余为上游型号不可用或瞬时限流）；视频 **18 个 completed、1 个上游失败、17 个上游任务卡死 70+ 分钟**（任务 ID 清单见 3.5.3），另有 12 个提交失败中 10 个为测试参数问题、2 个为本地逻辑 ID 被同步清理。同步状态 `success`，0 错误。
 >
-> 详细变更、实测数据与剩余待修项见 [A3 文档 3.4 节](./A3-model-catalog-update.md#34-2026-12-1314-上游分组与视频契约变更及对齐记录)。**第 12 号文档的旧模型清单（2026-11-23 快照）已过期。**
+> 详细变更、逐项结果与剩余待修项见 [A3 文档 3.4 / 3.5 节](./A3-model-catalog-update.md#35-2026-12-14-全量可用性实测交付口径)。**第 12 号文档的旧模型清单（2026-11-23 快照）已过期。**
 
 ---
 

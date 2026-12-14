@@ -383,6 +383,70 @@ A3 新增两个**可选、向后兼容**的能力字段：旧客户端忽略即�
 - 图片：Nano Banana 走 Gemini 原生 `generateContent`，GPT Image 走 OpenAI `images/generations`，以 `model_capabilities.*.request_contract.name` 为准。
 - 突发并发请控制在低速率（建议 ≥3 秒间隔），否则上游会返回 502。
 
+### 3.5 2026-12-14 全量可用性实测（交付口径）
+
+**网关版本**：`harness-api-20261214-2ed9947`（commit `2ed994788`，`supplyvideo` 插件 1.5.3）
+**上游快照**：`pricing_version=a42d372ccf0b5dd13ecf71203521f9d2`，100 个模型 / 19 个可分配分组
+**同步状态**：最近一次同步 `success`，0 错误，9 条定价全部导入
+**实测规模**：124 项（文本 66 / 图片 10 / 视频 48），全部为真实付费调用
+
+#### 3.5.1 总体结果
+
+| 类别 | 提交 | 通过 | 失败 | 说明 |
+| --- | ---: | ---: | ---: | --- |
+| 文本 | 66 | **56** | 10 | 6 个 Gemini 型号上游不可用、1 个 GPT 型号上游繁忙、3 个 Grok 请求超时 |
+| 图片 | 10 | **10** | 0 | GPT Image 4 + Nano Banana 6，端点全部正确 |
+| 视频 | 48 | 受理 36 | 提交失败 12 | 已受理中：**18 个 completed**、1 个上游失败、**17 个上游卡住**（见 3.5.3） |
+
+#### 3.5.2 文本失败明细
+
+| 分组 | 模型 | 状态 | 原因 |
+| --- | --- | ---: | --- |
+| Gemini-A分组-号池 | `gemini-4-argon` | 404 | 上游：模型当前不可用 |
+| Gemini-A分组-号池 | `gemini-4-carbon-high` | 503 | 上游：模型当前不可用 |
+| Gemini-S分组-直连 | `gemini-4-argon` / `gemini-4-carbon` / `gemini-4-hydrogen` / `gemini-4-neon` | 403 | 上游：服务暂时不可用 |
+| GPT-A分组-号池 | `gpt-6.1-terra` | 503 | 上游：服务繁忙 |
+| Grok-A/S | `grok-4.5` / `grok-4.6` | 超时 | 客户端 90 秒超时；重测 `grok-4.5` 曾返回 200，属瞬时限流 |
+
+#### 3.5.3 视频：上游卡住 17 个（当前最主要问题）
+
+17 个任务创建后 21 秒即停在 `in_progress / progress=30`，**70 分钟以上未再更新**；成功任务耗时 1.8–8.8 分钟。直查上游同一 task id 返回同样的冻结状态，**问题在上游任务队列，不在网关**。
+
+| 上游 task id | 本地 task id | 模型 | 已卡住(分钟) |
+| --- | --- | --- | ---: |
+| task_PoYMSbWU6wl9iBeff1vXSgvq1ZNgYf0k | task_zbBbm9LmKkOinIsawWD1Ne9Jl1YErpI2 | Seedance 2.5 720P | 78 |
+| task_Ilew0rDENw3mVm8uBpsfOYFNBJnYnHxX | task_Ah39C323GH8r8wypz4Wuw67DcapEAnMK | Seedance 2.5 1080P | 78 |
+| task_hpA2VjpkBAJlhuUawb310pAfMDCohiYH | task_a34xTUMfRqXeJwXg84a9WtKGzqsTkSCH | Seedance 2.5 Flash 720P | 78 |
+| task_GrRQAdk9YPrNFd4Cx79cNqXi1CECm4mF | task_0SPk7vNijbohIJQYisUCAyJvZYLMG00S | Seedance 2.5 Pro 4K | 78 |
+| task_cJNCWScVP0whzeaJkBIeQxHQTJwt9JLO | task_F44mCWmqS0cuoyJBLwniPcGS8JHPFb0U | Seedance 2.0 1080P（Max Plan） | 78 |
+| task_uuy48dtXP8d8ZtGxYMV7EyV9w4FT5K2D | task_EYB2DoypfjiweS7AanMe6icIml9OaouI | Seedance 2.0 Fast 480P（Max Plan） | 78 |
+| task_7l8rVAMtGwy9Bu1SKF4Kqj7TdY0c7tUS | task_5n8ir0QArxh1EnrD3vPvOh2OTvRp8rmw | Seedance 2.0 Fast 720P（Max Plan） | 78 |
+| task_HF1GU2ZeBqTW3omLDY0vWqhbHI1rjmxl | task_Uzl24Ea7ouTE2brgFShQO3aarlI4lEQS | Seedance 2.5 480P（Max Plan） | 78 |
+| task_ZHLA9965xePjKuQT7yDA0Yt7GJnrIwgO | task_7ZRXKyVhAP6OAS9j737A1jDW7ePAR7NG | Seedance 2.5 720P（Max Plan） | 78 |
+| task_eTHbFTxLlBjHuV3ofA3HcML1NGAWCnlN | task_umv3WJKFRaSmidtkiDCH1MuiSlmof7U6 | Seedance 2.5 Flash 480P（Max Plan） | 78 |
+| task_ozPwJ0VQqXNT9yyAsJsZLXpQ9H0nUMrs | task_epCBXSXNJUFArUpm8BYcx2AQSPawgPLQ | Seedance 2.5 Flash 720P（Max Plan） | 78 |
+| task_QEH880GRc7gphSH2CsR3SWxRGQsAS4P2 | task_nrIDAIfUIP0XBYq1TGSIL58qDtN3ODYk | Wan 3.0 480P | 78 |
+| task_cmc4CUWLKcRWXBu0gvAE5E7UZsdAIY70 | task_h11jMo3yquXn1zgAJATSefzOneSdk0QO | Wan 3.0 720P | 78 |
+| task_p1ulyfzt2DFkUXBygOrq0DOBdWj3UakB | task_rnL7fbWkD8eZyim9TowCWEaKgeZojqBg | Wan 3.0 1080P | 78 |
+| task_MHMCTgUCaOsVxZoGdqpY0nl5XO6BBJV5 | task_i1ctNgIiZhUpzwooZaOFlvhDiVuUdLC4 | Wan 3.0 720P（Max Plan） | 78 |
+| task_UjeqGzud64Ro3d3E8n6yFLewmbH9lObR | task_c2ozynhYPXqEzeTNcQeyDluPxL4UQ5O6 | Wan 3.0 1080P（Max Plan） | 78 |
+| task_OYVesNNRtxfQ2fd2Tm5ABZAU5vBDOuWD | task_uAg1L2vbcFgW6gDBzuffOaNhezOe9BT6 | Magi 2 1080P（Max Plan） | 77 |
+
+**请供应商按上表上游 task id 核查队列。** 我们的网关默认 72 小时才判超时退款，当前这些任务仍在正常轮询。
+
+#### 3.5.4 视频提交失败 12 个的分类
+
+| 类型 | 数量 | 说明 |
+| --- | ---: | --- |
+| 测试脚本参数问题（非网关缺陷） | 10 | `gemini-omni-*` 不应传 `seconds`（按次固定时长）；`MiniMax-*-first-last-frame` 必须传 `images`；`HappyHorse Edit` 的参考视频 URL 不可达；`Magi 2 1080P` 测试时误选了 TA 分组 |
+| **网关逻辑 ID 被同步删除** | 2 | `seedance2-480p-second` / `seedance2-480p-second-noref` 是本地逻辑 ID，上游不存在；按「上游为唯一来源」的同步策略，其 ability 已被清理，当前返回 503。**是否保留需业务确认** |
+
+#### 3.5.5 结论
+
+- **图片链路 100% 可用**；文本 56/66 可用，其余为上游侧不可用或瞬时限流。
+- **视频链路已验证可用**：18 个模型完成出片，覆盖 Seedance 2.0/2.5、Wan、Kling、HappyHorse、Grok 展示名；失败集中在**上游队列卡死**（17 个）与两项本地逻辑 ID 策略。
+- 同步链路已修复：0 错误、定价全部导入、连续同步 0 变更。
+
 ## 4. Harness 接入要点
 
 | 展示分区 | 使用的 `data[].id` | 识别规则 | 调用头 |
