@@ -529,6 +529,12 @@ const DISPLAY_MODEL_TARGETS = {
   "Wan 3.0 1080P": "wan3-1080p-second",
   "Wan 3.0 720P（Max Plan）": "wan3-720p-once",
   "Wan 3.0 1080P（Max Plan）": "wan3-1080p-once",
+  "Wan 3.0 Standard 480P": "wan3.0-video-480p",
+  "Wan 3.0 Standard 720P": "wan3.0-video-720p",
+  "Wan 3.0 Standard 1080P": "wan3.0-video-1080p",
+  "Wan 3.0 Prime 480P": "wan3.0-video-prime-480p",
+  "Wan 3.0 Prime 720P": "wan3.0-video-prime-720p",
+  "Wan 3.0 Prime 1080P": "wan3.0-video-prime-1080p",
   "Kling 4.0 720P": "kling4-720p-second-no-video",
   "Kling 4.0 1080P": "kling4-1080p-second-no-video",
   "HappyHorse 1.1 720P": "happyhorse1.1-720p-second",
@@ -641,12 +647,14 @@ function modelProfile(model) {
     // Seedance and Magi catalogue. Wan, Kling, HappyHorse and Grok keep their
     // family minimums so a documented shorter duration is not blocked locally.
     const needsFiveSecondFloor = model.indexOf("Seedance") === 0 || model.indexOf("Magi") === 0;
+    const isPaiWanDisplay =
+      model.indexOf("Wan 3.0") === 0 && (base.billing === "pai_second" || base.billing === "pai_call");
     return Object.assign({}, base, {
       displayModel: true,
       minSeconds: needsFiveSecondFloor ? Math.max(base.minSeconds || 0, 5) : base.minSeconds,
-      // The renamed Seedance and Wan per-second catalogue no longer accepts
-      // aspect_ratio at all; the TA Wan ids keep their aspect support.
-      omitAspectRatio: model.indexOf("Seedance") === 0 || model.indexOf("Wan 3.0") === 0,
+      // The renamed Seedance and PAI Wan catalogue no longer accepts
+      // aspect_ratio at all; TA Wan display models (Standard/Prime -> wan3.0-video-*) keep their aspect support.
+      omitAspectRatio: model.indexOf("Seedance") === 0 || isPaiWanDisplay,
       // The supplier merged Kling's text/image and reference-video variants into
       // one display model, so a reference video stays optional there.
       videoMode: model.indexOf("Kling ") === 0 ? "optional" : base.videoMode,

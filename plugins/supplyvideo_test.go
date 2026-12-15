@@ -112,6 +112,12 @@ var supplyVideoDisplayModels = []string{
 	"Wan 3.0 1080P",
 	"Wan 3.0 720P（Max Plan）",
 	"Wan 3.0 1080P（Max Plan）",
+	"Wan 3.0 Standard 480P",
+	"Wan 3.0 Standard 720P",
+	"Wan 3.0 Standard 1080P",
+	"Wan 3.0 Prime 480P",
+	"Wan 3.0 Prime 720P",
+	"Wan 3.0 Prime 1080P",
 	"Kling 4.0 720P",
 	"Kling 4.0 1080P",
 	"HappyHorse 1.1 720P",
@@ -985,6 +991,27 @@ func TestSupplyVideoDecodeRequest(t *testing.T) {
 			assert.NotContains(t, body, "seconds")
 			assert.NotContains(t, body, "aspect_ratio")
 			assert.NotContains(t, body, "image_with_roles")
+		})
+
+		t.Run("TA Wan Standard and Prime display models keep aspect_ratio while PAI Wan display rejects it", func(t *testing.T) {
+			for _, displayModel := range []string{
+				"Wan 3.0 Standard 480P", "Wan 3.0 Standard 720P", "Wan 3.0 Standard 1080P",
+				"Wan 3.0 Prime 480P", "Wan 3.0 Prime 720P", "Wan 3.0 Prime 1080P",
+			} {
+				decoded, err := supplyVideoDecode(t, plugin, displayModel, map[string]any{
+					"prompt": "a river", "seconds": 5, "aspect_ratio": "9:16",
+				})
+				require.NoError(t, err, displayModel)
+				assert.Equal(t, "9:16", decoded["requestBody"].(map[string]any)["aspect_ratio"], displayModel)
+
+				schema, _ := plugin.Meta.UsageForModel(displayModel)
+				require.NoError(t, billing_setting.SmokeTestTaskExpr(`tier("video_seconds", u("output_seconds") * 0.08)`, schema), displayModel)
+			}
+
+			_, err := supplyVideoDecode(t, plugin, "Wan 3.0 720P", map[string]any{
+				"prompt": "a river", "seconds": 5, "aspect_ratio": "9:16",
+			})
+			require.ErrorContains(t, err, "aspect_ratio is not supported by this model")
 		})
 	})
 

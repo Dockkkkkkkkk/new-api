@@ -290,11 +290,11 @@ func TestListModelCallCapabilitiesDerivesFrameSupportInMemory(t *testing.T) {
 func TestModelCallCapabilitySeedRowsValidate(t *testing.T) {
 	rows, err := LoadModelCallCapabilitySeed()
 	require.NoError(t, err)
-	require.Len(t, rows, 77, "the compiled seed is the reviewed 77-row dataset")
+	require.Len(t, rows, 116, "the compiled seed is the reviewed 116-row dataset (75 API IDs + 41 display names)")
 
-	// Only the six wan3.0 per-second models accept a -1 (automatic) duration in
-	// the supplyvideo plugin. The PAI branch never sets autoSeconds, so the
-	// wan3-*-second-* rows must stay false.
+	// Only the six wan3.0 per-second API IDs and their six TA Wan display names
+	// accept a -1 (automatic) duration in the supplyvideo plugin. The PAI branch
+	// never sets autoSeconds, so the wan3-*-second-* / Wan 3.0 * PAI rows must stay false.
 	autoDurationModels := map[string]struct{}{
 		"wan3.0-video-480p":        {},
 		"wan3.0-video-720p":        {},
@@ -302,6 +302,12 @@ func TestModelCallCapabilitySeedRowsValidate(t *testing.T) {
 		"wan3.0-video-prime-480p":  {},
 		"wan3.0-video-prime-720p":  {},
 		"wan3.0-video-prime-1080p": {},
+		"Wan 3.0 Standard 480P":    {},
+		"Wan 3.0 Standard 720P":    {},
+		"Wan 3.0 Standard 1080P":   {},
+		"Wan 3.0 Prime 480P":       {},
+		"Wan 3.0 Prime 720P":       {},
+		"Wan 3.0 Prime 1080P":      {},
 	}
 	autoDurationCount := 0
 	for index := range rows {
@@ -336,8 +342,8 @@ func TestModelCallCapabilitySeedRowsValidate(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, 6, autoDurationCount, "only the six wan3.0 models support automatic duration")
-	assert.Equal(t, 71, len(rows)-autoDurationCount)
+	assert.Equal(t, 12, autoDurationCount, "only the twelve TA wan3.0 API IDs and display models support automatic duration")
+	assert.Equal(t, 104, len(rows)-autoDurationCount)
 
 	// Pin representative reference-audio limits taken from the plugin's family
 	// profiles, including the 2.5/fast/plain Seedance distinction.
@@ -376,18 +382,18 @@ func TestModelCallCapabilitySeedInstallAtomicity(t *testing.T) {
 
 	rows, err := LoadModelCallCapabilitySeed()
 	require.NoError(t, err)
-	require.Len(t, rows, 77)
+	require.Len(t, rows, 116)
 
 	created, err := SeedModelCallCapabilitiesIfEmpty()
 	require.NoError(t, err)
-	assert.Equal(t, 77, created)
-	assert.EqualValues(t, 77, countModelCallCapabilityRows(t, db))
+	assert.Equal(t, 116, created)
+	assert.EqualValues(t, 116, countModelCallCapabilityRows(t, db))
 
 	// A second boot must not duplicate or overwrite operator edits.
 	created, err = SeedModelCallCapabilitiesIfEmpty()
 	require.NoError(t, err)
 	assert.Zero(t, created)
-	assert.EqualValues(t, 77, countModelCallCapabilityRows(t, db))
+	assert.EqualValues(t, 116, countModelCallCapabilityRows(t, db))
 
 	validRow := ModelCallCapability{
 		ModelName:    "seed-valid-row",
