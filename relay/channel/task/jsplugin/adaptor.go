@@ -1189,7 +1189,7 @@ func (a *TaskAdaptor) ParseTaskResult(task *model.Task, resp *http.Response, bod
 			a.applyCompletionUsageFacts(result, facts, upstreamModel, originModel)
 		}
 	}
-	a.observeCompletionOutputSeconds(task, result)
+	a.observeCompletionOutputSeconds(task, result, body)
 	taskStatus := model.TaskStatus(result.Status)
 	logger.LogDebug(
 		context.Background(),
@@ -1278,7 +1278,7 @@ func (a *TaskAdaptor) ConvertToOpenAIVideo(task *model.Task) ([]byte, error) {
 // returned on TaskInfo.ObservedOutputSeconds and must never be treated as an
 // upstream usage fact. Every failure is diagnostic, because an unmeasurable
 // artifact must not change the task's SUCCESS status or block settlement.
-func (a *TaskAdaptor) observeCompletionOutputSeconds(task *model.Task, result *relaycommon.TaskInfo) {
+func (a *TaskAdaptor) observeCompletionOutputSeconds(task *model.Task, result *relaycommon.TaskInfo, rawCompletionBody []byte) {
 	if task == nil || result == nil || result.Status != model.TaskStatusSuccess {
 		return
 	}
@@ -1295,9 +1295,18 @@ func (a *TaskAdaptor) observeCompletionOutputSeconds(task *model.Task, result *r
 		}
 	}
 
-	artifacts, err := a.ListArtifacts(task)
+	// Project the terminal SUCCESS state and freshly polled response payload onto a
+	// shallow copy so plugins whose listArtifacts / buildContentRequest hooks gate on
+	// task.status === "SUCCESS" or read task.data.video_url see the completed snapshot.
+	completedTask := *task
+	completedTask.Status = model.TaskStatusSuccess
+	if len(rawCompletionBody) > 0 {
+		completedTask.Data = append(json.RawMessage(nil), rawCompletionBody...)
+	}
+
+	artifacts, err := a.ListArtifacts(&completedTask)
 	if err != nil {
-		a.logOutputObservation("artifact_list_failed", task)
+		a.logOutputObservation("artifact_list_failed", &completedTask)
 		return
 	}
 	artifactKey := ""
@@ -1311,9 +1320,9 @@ func (a *TaskAdaptor) observeCompletionOutputSeconds(task *model.Task, result *r
 		return
 	}
 
-	descriptor, err := a.BuildContentRequest(context.Background(), task, artifactKey, channel.TaskArtifactClientRequest{Method: http.MethodGet})
+	descriptor, err := a.BuildContentRequest(context.Background(), &completedTask, artifactKey, channel.TaskArtifactClientRequest{Method: http.MethodGet})
 	if err != nil || descriptor == nil {
-		a.logOutputObservation("artifact_request_failed", task)
+		a.logOutputObservation("artifact_request_failed", &completedTask)
 		return
 	}
 	if len(descriptor.ContentPath) > 0 {
@@ -1432,7 +1441,11 @@ func (a *TaskAdaptor) BuildContentRequest(ctx context.Context, task *model.Task,
 	hookContext["artifactKey"] = artifactKey
 	hookContext["baseUrl"] = a.info.ChannelBaseUrl
 	hookContext["clientRequest"] = jsonValue(clientRequest)
-	if err = a.applyUpstreamCredentials(hookContext, a.info.ChannelType, a.info.ApiKey, a.info.ChannelSetting.Proxy); err != nil {
+	apiKey := a.info.ApiKey
+	if task != nil && strings.TrimSpace(task.PrivateData.Key) != "" {
+		apiKey = strings.TrimSpace(task.PrivateData.Key)
+	}
+	if err = a.applyUpstreamCredentials(hookContext, a.info.ChannelType, apiKey, a.info.ChannelSetting.Proxy); err != nil {
 		return nil, err
 	}
 	fetchContext := pluginruntime.WithFetcher(ctx, a.hookFetcher(a.info.ChannelBaseUrl, a.info.ChannelSetting.Proxy))

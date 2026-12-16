@@ -3100,8 +3100,8 @@ export function buildSubmitRequest(ctx){return {url:ctx.baseUrl+"/submit",body:{
 export function parseSubmitResponse(){return {taskId:"output-probe"};}
 export function buildQueryRequest(ctx){return {url:ctx.baseUrl+"/tasks/"+ctx.taskId};}
 export function parseTaskResult(){return {status:"SUCCESS"};}
-export function listArtifacts(){return [{key:"video",type:"video",mimeType:"video/mp4"}];}
-export function buildContentRequest(ctx){return {url:"%s%s",method:"GET"%s};}
+export function listArtifacts(task){if (!task || task.status !== "SUCCESS") return []; return [{key:"video",type:"video",mimeType:"video/mp4"}];}
+export function buildContentRequest(ctx){const p = ctx && ctx.data && ctx.data.artifact_path ? ctx.data.artifact_path : "%s"; return {url:"%s"+p,method:"GET"%s};}
 %s
 `
 	for _, testCase := range []struct {
@@ -3154,7 +3154,7 @@ export function buildContentRequest(ctx){return {url:"%s%s",method:"GET"%s};}
 			hits.Store(0)
 			forwardedChannelKey.Store(false)
 			plugin, err := pluginruntime.CompilePlugin(
-				fmt.Sprintf(sourceTemplate, allowedHost, server.URL, testCase.path, testCase.descriptorExtra, testCase.completionHook),
+				fmt.Sprintf(sourceTemplate, allowedHost, testCase.path, server.URL, testCase.descriptorExtra, testCase.completionHook),
 				pluginruntime.Options{},
 			)
 			require.NoError(t, err)
