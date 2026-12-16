@@ -190,6 +190,26 @@ func AdvanceHarnessCatalogVersion(fingerprint string) (HarnessCatalogConfig, boo
 	return cloneHarnessCatalogConfig(harnessCatalogConfig), true
 }
 
+// MergeHarnessCatalogVersionForPersist merges an issued version and fingerprint
+// onto the freshest catalog config from OptionMap so persisting a version bump
+// never overwrites concurrent admin edits to Tiers or DefaultTier.
+func MergeHarnessCatalogVersionForPersist(version int64, fingerprint string) HarnessCatalogConfig {
+	raw := harnessCatalogRawOption()
+
+	harnessCatalogMu.Lock()
+	defer harnessCatalogMu.Unlock()
+	harnessCatalogApplyOptionLocked(raw)
+
+	if version > harnessCatalogConfig.HarnessCatalogVersion {
+		harnessCatalogConfig.HarnessCatalogVersion = version
+	}
+	if fingerprint != "" {
+		harnessCatalogConfig.Fingerprint = fingerprint
+		harnessCatalogVersionIssued = true
+	}
+	return cloneHarnessCatalogConfig(harnessCatalogConfig)
+}
+
 // HarnessCatalogConfigJSON serializes a snapshot for the option row.
 func HarnessCatalogConfigJSON(config HarnessCatalogConfig) (string, error) {
 	data, err := common.Marshal(config)

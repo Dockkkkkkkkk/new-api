@@ -4,8 +4,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
 )
 
@@ -37,19 +39,6 @@ type harnessHealthResponse struct {
 
 // GetHarnessHealth serves B4: liveness, the interface version, and the tracked
 // upstream baseline.
-//
-// The two failure modes are deliberately different statuses. "degraded" is a 200
-// because the gateway itself is healthy and the platform can keep its own
-// bookkeeping going while reporting a servicing problem to operators; "down" is a
-// 503 because nothing can be served at all. Both still return a complete body, so
-// the platform can read the reason from the status field rather than from an
-// error envelope.
-//
-// model.PingDB is the repository's existing database liveness check; it is
-// throttled internally (it re-pings at most every ten seconds), so a polling
-// platform does not turn health checks into a database load. An enabled ability is
-// required for "ok" because a gateway with no enabled channel can accept a request
-// but never serve it.
 func GetHarnessHealth(c *gin.Context) {
 	requestID := middleware.HarnessRequestID(c)
 	response := harnessHealthResponse{
@@ -76,7 +65,10 @@ func GetHarnessHealth(c *gin.Context) {
 			Details:   map[string]any{"status": "down"},
 		}
 		status = http.StatusServiceUnavailable
-	case len(model.GetAllEnableAbilities()) == 0:
+	case len(model.GetAllEnableAbilities()) == 0,
+		common.PingRedis() != nil,
+		common.MemoryCacheEnabled && model.GetChannelCacheLastError() != "",
+		service.GetTaskPollerHealthSnapshot().LastError != "":
 		response.Status = "degraded"
 	}
 

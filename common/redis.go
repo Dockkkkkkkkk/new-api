@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/go-redis/redis/v8"
@@ -15,6 +16,31 @@ import (
 
 var RDB *redis.Client
 var RedisEnabled = true
+
+var (
+	redisPingMu      sync.Mutex
+	redisLastPingAt  time.Time
+	redisLastPingErr error
+)
+
+// PingRedis checks Redis liveness when a Redis client is active, throttling
+// probes to at most once every 5 seconds so health polling never floods Redis.
+func PingRedis() error {
+	if !RedisEnabled || RDB == nil {
+		return nil
+	}
+	redisPingMu.Lock()
+	defer redisPingMu.Unlock()
+	if time.Since(redisLastPingAt) < 5*time.Second {
+		return redisLastPingErr
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err := RDB.Ping(ctx).Result()
+	redisLastPingAt = time.Now()
+	redisLastPingErr = err
+	return err
+}
 
 func RedisKeyCacheSeconds() int {
 	return SyncFrequency

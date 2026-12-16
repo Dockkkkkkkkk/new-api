@@ -25,6 +25,19 @@ func TestNewTaskAPIRequestInheritsClientCancellation(t *testing.T) {
 	require.ErrorIs(t, upstream.Context().Err(), context.Canceled)
 }
 
+func TestNewUpstreamHTTPRequestInheritsClientCancellation(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	requestContext, cancel := context.WithCancel(context.Background())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil).WithContext(requestContext)
+
+	upstream, err := newUpstreamHTTPRequest(c, "https://provider.example/v1/chat/completions", nil)
+	require.NoError(t, err)
+	cancel()
+
+	require.ErrorIs(t, upstream.Context().Err(), context.Canceled)
+}
+
 func TestProcessHeaderOverride_ChannelTestSkipsPassthroughRules(t *testing.T) {
 	t.Parallel()
 

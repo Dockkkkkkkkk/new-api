@@ -25,16 +25,61 @@ var channelsIDM map[int]*Channel // all channels include disabled
 var channel2advancedCustomConfig map[int]*kitdto.AdvancedCustomConfig
 var channelSyncLock sync.RWMutex
 
+var (
+	channelCacheHealthMu     sync.RWMutex
+	channelCacheLastErr      string
+	channelCacheLastSyncUnix int64
+)
+
+func recordChannelCacheHealth(err error) {
+	channelCacheHealthMu.Lock()
+	defer channelCacheHealthMu.Unlock()
+	if err != nil {
+		channelCacheLastErr = err.Error()
+		return
+	}
+	channelCacheLastErr = ""
+	channelCacheLastSyncUnix = time.Now().Unix()
+}
+
+func GetChannelCacheLastError() string {
+	channelCacheHealthMu.RLock()
+	defer channelCacheHealthMu.RUnlock()
+	return channelCacheLastErr
+}
+
+func ResetChannelCacheHealth() {
+	channelCacheHealthMu.Lock()
+	defer channelCacheHealthMu.Unlock()
+	channelCacheLastErr = ""
+	channelCacheLastSyncUnix = 0
+}
+
 func InitChannelCache() {
+	if err := InitChannelCacheWithError(); err != nil {
+		common.SysError(common.LogText("failed to sync channels from database: %s", err.Error()))
+	}
+}
+
+func InitChannelCacheWithError() error {
 	if !common.MemoryCacheEnabled {
 		InvalidatePricingCache()
 		rebuildTaskAliasView()
-		return
+		recordChannelCacheHealth(nil)
+		return nil
+	}
+	if DB == nil {
+		err := errors.New("database is not initialized")
+		recordChannelCacheHealth(err)
+		return err
 	}
 	newChannelId2channel := make(map[int]*Channel)
 	newChannel2advancedCustomConfig := make(map[int]*kitdto.AdvancedCustomConfig)
 	var channels []*Channel
-	DB.Find(&channels)
+	if err := DB.Find(&channels).Error; err != nil {
+		recordChannelCacheHealth(err)
+		return fmt.Errorf("query channels: %w", err)
+	}
 	for _, channel := range channels {
 		newChannelId2channel[channel.Id] = channel
 		if channel.Type == constant.ChannelTypeAdvancedCustom {
@@ -44,7 +89,10 @@ func InitChannelCache() {
 		}
 	}
 	var abilities []*Ability
-	DB.Find(&abilities)
+	if err := DB.Find(&abilities).Error; err != nil {
+		recordChannelCacheHealth(err)
+		return fmt.Errorf("query abilities: %w", err)
+	}
 	groups := make(map[string]bool)
 	indexedGroups := make(map[int]map[string][]string)
 	for _, ability := range abilities {
@@ -73,6 +121,9 @@ func InitChannelCache() {
 		}
 		groups := strings.SplitSeq(channel.Group, ",")
 		for group := range groups {
+			if newGroup2model2channels[group] == nil {
+				newGroup2model2channels[group] = make(map[string][]int)
+			}
 			models := channel.GetModels()
 			for _, model := range models {
 				if _, ok := newGroup2model2channels[group][model]; !ok {
@@ -113,6 +164,7 @@ func InitChannelCache() {
 	channelsIDM = newChannelId2channel
 	channel2advancedCustomConfig = newChannel2advancedCustomConfig
 	channelSyncLock.Unlock()
+	recordChannelCacheHealth(nil)
 	// Lock ordering: InvalidatePricingCache acquires updatePricingLock, and
 	// GetPricing (holding updatePricingLock) nests channelSyncLock.RLock via
 	// loadPricingAdvancedCustomConfigs. channelSyncLock MUST be released before
@@ -120,13 +172,25 @@ func InitChannelCache() {
 	InvalidatePricingCache()
 	rebuildTaskAliasView()
 	common.SysLog(common.LogText("channels synced from database"))
+	return nil
 }
 
 func SyncChannelCache(frequency int) {
 	for {
 		time.Sleep(time.Duration(frequency) * time.Second)
-		common.SysLog(common.LogText("syncing channels from database"))
-		InitChannelCache()
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					err := fmt.Errorf("panic during channel cache sync: %v", r)
+					recordChannelCacheHealth(err)
+					common.SysError(common.LogText("%s", err.Error()))
+				}
+			}()
+			common.SysLog(common.LogText("syncing channels from database"))
+			if err := InitChannelCacheWithError(); err != nil {
+				common.SysError(common.LogText("failed to sync channels from database: %s", err.Error()))
+			}
+		}()
 	}
 }
 

@@ -399,51 +399,33 @@ func FixAbility() (int, int, error) {
 	}
 	defer fixLock.Unlock()
 
-	// truncate abilities table
-	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
-		err := DB.Exec("DELETE FROM abilities").Error
-		if err != nil {
-			common.SysLog(common.LogText("Delete abilities failed: %s", err.Error()))
-			return 0, 0, err
-		}
-	} else {
-		err := DB.Exec("TRUNCATE TABLE abilities").Error
-		if err != nil {
-			common.SysLog(common.LogText("Truncate abilities failed: %s", err.Error()))
-			return 0, 0, err
-		}
+	if DB == nil {
+		return 0, 0, errors.New("database is not initialized")
 	}
+
 	var channels []*Channel
-	// Find all channels
-	err := DB.Model(&Channel{}).Find(&channels).Error
-	if err != nil {
+	// Read all channels BEFORE modifying abilities so a query failure never leaves
+	// the routing table empty.
+	if err := DB.Model(&Channel{}).Find(&channels).Error; err != nil {
 		return 0, 0, err
 	}
-	if len(channels) == 0 {
-		return 0, 0, nil
-	}
-	successCount := 0
-	failCount := 0
-	for _, chunk := range lo.Chunk(channels, 50) {
-		ids := lo.Map(chunk, func(c *Channel, _ int) int { return c.Id })
-		// Delete all abilities of this channel
-		err = DB.Where("channel_id IN ?", ids).Delete(&Ability{}).Error
-		if err != nil {
-			common.SysLog(common.LogText("Delete abilities failed: %s", err.Error()))
-			failCount += len(chunk)
-			continue
+
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		if delErr := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&Ability{}).Error; delErr != nil {
+			common.SysLog(common.LogText("Delete abilities failed: %s", delErr.Error()))
+			return delErr
 		}
-		// Then add new abilities
-		for _, channel := range chunk {
-			err = channel.AddAbilities(nil)
-			if err != nil {
-				common.SysLog(common.LogText("Add abilities for channel %d failed: %s", channel.Id, err.Error()))
-				failCount++
-			} else {
-				successCount++
+		for _, channel := range channels {
+			if addErr := channel.AddAbilities(tx); addErr != nil {
+				common.SysLog(common.LogText("Add abilities for channel %d failed: %s", channel.Id, addErr.Error()))
+				return addErr
 			}
 		}
+		return nil
+	})
+	if err != nil {
+		return 0, len(channels), err
 	}
 	InitChannelCache()
-	return successCount, failCount, nil
+	return len(channels), 0, nil
 }

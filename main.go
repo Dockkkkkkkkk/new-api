@@ -87,19 +87,16 @@ func main() {
 		common.SysLog(common.LogText("memory cache enabled"))
 		common.SysLog(common.LogText("sync frequency: %d seconds", common.SyncFrequency))
 
-		// Add panic recovery and retry for InitChannelCache
+		// Add panic recovery for InitChannelCache without destructively truncating abilities.
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
-					common.SysLog(common.LogText("InitChannelCache panic: %v, retrying once", r))
-					// Retry once
-					_, _, fixErr := model.FixAbility()
-					if fixErr != nil {
-						common.FatalLog(common.LogText("InitChannelCache failed: %s", fixErr.Error()))
-					}
+					common.SysError(common.LogText("InitChannelCache panic during startup (will retry in background): %v", r))
 				}
 			}()
-			model.InitChannelCache()
+			if cacheErr := model.InitChannelCacheWithError(); cacheErr != nil {
+				common.SysError(common.LogText("InitChannelCache failed during startup (will retry in background): %s", cacheErr.Error()))
+			}
 		}()
 
 		go model.SyncChannelCache(common.SyncFrequency)
@@ -228,6 +225,9 @@ func main() {
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {
 		common.SysError(common.LogText("server forced to shutdown: %v", err))
+	}
+	if common.BatchUpdateEnabled {
+		model.FlushBatchUpdates()
 	}
 	// 内存中的看板数据保存入库，避免重启丢失未落库数据 (issue #5679)
 	if common.DataExportEnabled {

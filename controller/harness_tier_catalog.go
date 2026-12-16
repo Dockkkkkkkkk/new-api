@@ -478,7 +478,8 @@ func persistHarnessTierCatalogVersion(config setting.HarnessCatalogConfig) {
 		// in-memory counter still serves this process correctly.
 		return
 	}
-	value, err := setting.HarnessCatalogConfigJSON(config)
+	merged := setting.MergeHarnessCatalogVersionForPersist(config.HarnessCatalogVersion, config.Fingerprint)
+	value, err := setting.HarnessCatalogConfigJSON(merged)
 	if err != nil {
 		common.SysError(common.LogText("failed to encode HarnessCatalog option: %s", err.Error()))
 		return

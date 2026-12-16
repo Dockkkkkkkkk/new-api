@@ -1300,4 +1300,60 @@ func TestGetHarnessHealthStatusBranches(t *testing.T) {
 		assert.True(t, body.Error.Retryable, "an unreachable database is retryable")
 		assert.Equal(t, body.RequestId, body.Error.RequestId)
 	})
+
+	t.Run("degraded when memory channel cache has a sync error", func(t *testing.T) {
+		setupHarnessTierCatalogTestDB(t, map[string][]string{
+			"chat": {harnessTierCatalogTestTextModelA},
+		})
+		t.Cleanup(func() { model.ResetChannelCacheHealth() })
+		common.MemoryCacheEnabled = true
+		require.NoError(t, model.DB.Exec("DROP TABLE channels").Error)
+		require.Error(t, model.InitChannelCacheWithError())
+
+		recorder := requestHealth()
+		require.Equal(t, http.StatusOK, recorder.Code)
+		body := healthBody(t, recorder)
+		assert.Equal(t, "degraded", body.Status)
+	})
+}
+
+func TestPersistHarnessTierCatalogVersionPreservesConcurrentTierEdits(t *testing.T) {
+	setupHarnessTierCatalogTestDB(t, map[string][]string{
+		"chat": {harnessTierCatalogTestTextModelA},
+	})
+	configureHarnessTierCatalogTiers(t, []setting.HarnessCatalogTier{
+		{ID: "chat", DisplayName: "通用对话", Kind: setting.HarnessCatalogKindText},
+	})
+
+	staleSnapshot := setting.HarnessCatalogConfig{
+		Tiers: []setting.HarnessCatalogTier{
+			{ID: "chat", DisplayName: "旧名称", Kind: setting.HarnessCatalogKindText},
+		},
+		DefaultTier:           "chat",
+		HarnessCatalogVersion: 7,
+		Fingerprint:           "W/\"catalog-fp-7\"",
+	}
+
+	// Simulate an admin concurrently updating Tiers/DefaultTier in OptionMap
+	// right before persistHarnessTierCatalogVersion runs.
+	concurrentPayload, err := common.Marshal(setting.HarnessCatalogConfig{
+		Tiers: []setting.HarnessCatalogTier{
+			{ID: "chat", DisplayName: "新名称", Kind: setting.HarnessCatalogKindText},
+			{ID: "video", DisplayName: "视频", Kind: setting.HarnessCatalogKindVideo},
+		},
+		DefaultTier:           "chat",
+		HarnessCatalogVersion: 5,
+	})
+	require.NoError(t, err)
+	common.OptionMapRWMutex.Lock()
+	common.OptionMap[setting.HarnessCatalogOptionKey] = string(concurrentPayload)
+	common.OptionMapRWMutex.Unlock()
+
+	persistHarnessTierCatalogVersion(staleSnapshot)
+
+	after := setting.GetHarnessCatalogConfig()
+	require.Len(t, after.Tiers, 2, "concurrently added tier must not be clobbered")
+	assert.Equal(t, "新名称", after.Tiers[0].DisplayName)
+	assert.Equal(t, int64(7), after.HarnessCatalogVersion)
+	assert.Equal(t, "W/\"catalog-fp-7\"", after.Fingerprint)
 }

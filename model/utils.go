@@ -61,6 +61,10 @@ func addNewRecord(type_ int, id int, value int) {
 	batchUpdateStores[type_][id] = sum
 }
 
+func FlushBatchUpdates() {
+	batchUpdate()
+}
+
 func batchUpdate() {
 	// check if there's any data to update
 	hasData := false
@@ -96,10 +100,13 @@ func batchUpdate() {
 			case BatchUpdateTypeTokenQuota:
 				err := increaseTokenQuota(key, value)
 				if err != nil {
-					common.SysLog(common.LogText("failed to batch update token quota: %s", err.Error()))
+					common.SysError(common.LogText("failed to batch update token quota (re-queuing): %s", err.Error()))
+					addNewRecord(BatchUpdateTypeTokenQuota, key, value)
 				}
 			case BatchUpdateTypeChannelUsedQuota:
-				updateChannelUsedQuota(key, value)
+				if err := updateChannelUsedQuota(key, value); err != nil {
+					addNewRecord(BatchUpdateTypeChannelUsedQuota, key, value)
+				}
 			}
 		}
 	}
@@ -119,7 +126,20 @@ func batchUpdate() {
 		userIDs[key] = struct{}{}
 	}
 	for key := range userIDs {
-		updateUserQuotaUsedQuotaAndRequestCount(key, userQuotaStore[key], usedQuotaStore[key], requestCountStore[key])
+		uq := userQuotaStore[key]
+		usedQ := usedQuotaStore[key]
+		reqCount := requestCountStore[key]
+		if err := updateUserQuotaUsedQuotaAndRequestCount(key, uq, usedQ, reqCount); err != nil {
+			if uq != 0 {
+				addNewRecord(BatchUpdateTypeUserQuota, key, uq)
+			}
+			if usedQ != 0 {
+				addNewRecord(BatchUpdateTypeUsedQuota, key, usedQ)
+			}
+			if reqCount != 0 {
+				addNewRecord(BatchUpdateTypeRequestCount, key, reqCount)
+			}
+		}
 	}
 	common.SysLog(common.LogText("batch update finished"))
 }
