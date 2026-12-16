@@ -31,8 +31,11 @@ func OaiChatToResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
 	if err := common.Unmarshal(body, &chatResp); err != nil {
 		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
-	if oaiError := chatResp.GetOpenAIError(); oaiError != nil && oaiError.Type != "" {
-		return nil, types.WithOpenAIError(*oaiError, resp.StatusCode)
+	if oaiError := chatResp.GetOpenAIError(); hasNonEmptyOpenAIError(oaiError) {
+		return nil, withNormalizedOpenAIError(*oaiError, resp.StatusCode)
+	}
+	if len(chatResp.Choices) == 0 {
+		return nil, types.NewOpenAIError(fmt.Errorf("upstream chat completion response contained no choices"), types.ErrorCodeBadResponseBody, http.StatusBadGateway)
 	}
 
 	info.ObserveResponseModel(chatResp.Model)

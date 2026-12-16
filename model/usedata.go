@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -105,34 +106,72 @@ func LogQuotaData(params QuotaDataLogParams) {
 	logQuotaDataCache(quotaData)
 }
 
-func SaveQuotaDataCache() {
-	CacheQuotaDataLock.Lock()
-	defer CacheQuotaDataLock.Unlock()
-	size := len(CacheQuotaData)
-	// 如果缓存中有数据，就保存到数据库中
-	// 1. 先查询数据库中是否有数据
-	// 2. 如果有数据，就更新数据
-	// 3. 如果没有数据，就插入数据
-	for _, quotaData := range CacheQuotaData {
-		quotaDataDB := &QuotaData{}
-		DB.Table("quota_data").
-			Where("user_id = ? and username = ? and model_name = ? and created_at = ? and use_group = ? and token_id = ? and channel_id = ? and node_name = ?",
-				quotaData.UserID, quotaData.Username, quotaData.ModelName, quotaData.CreatedAt, quotaData.UseGroup, quotaData.TokenID, quotaData.ChannelID, quotaData.NodeName).
-			First(quotaDataDB)
-		if quotaDataDB.Id > 0 {
-			//quotaDataDB.Count += quotaData.Count
-			//quotaDataDB.Quota += quotaData.Quota
-			//DB.Table("quota_data").Save(quotaDataDB)
-			increaseQuotaData(quotaData)
-		} else {
-			DB.Table("quota_data").Create(quotaData)
-		}
+func cloneQuotaData(src *QuotaData) *QuotaData {
+	if src == nil {
+		return nil
 	}
-	CacheQuotaData = make(map[string]*QuotaData)
-	common.SysLog(common.LogText("saved dashboard data, %d records", size))
+	cp := *src
+	cp.Id = 0
+	return &cp
 }
 
-func increaseQuotaData(quotaData *QuotaData) {
+func SaveQuotaDataCache() {
+	CacheQuotaDataLock.Lock()
+	if len(CacheQuotaData) == 0 {
+		CacheQuotaDataLock.Unlock()
+		return
+	}
+	batch := CacheQuotaData
+	CacheQuotaData = make(map[string]*QuotaData)
+	CacheQuotaDataLock.Unlock()
+
+	size := len(batch)
+	saved := 0
+	var failed []*QuotaData
+
+	for _, quotaData := range batch {
+		if DB == nil {
+			failed = append(failed, cloneQuotaData(quotaData))
+			continue
+		}
+		quotaDataDB := &QuotaData{}
+		err := DB.Table("quota_data").
+			Where("user_id = ? and username = ? and model_name = ? and created_at = ? and use_group = ? and token_id = ? and channel_id = ? and node_name = ?",
+				quotaData.UserID, quotaData.Username, quotaData.ModelName, quotaData.CreatedAt, quotaData.UseGroup, quotaData.TokenID, quotaData.ChannelID, quotaData.NodeName).
+			First(quotaDataDB).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			common.SysLog(common.LogText("query quota_data error: %s", err))
+			failed = append(failed, cloneQuotaData(quotaData))
+			continue
+		}
+		if quotaDataDB.Id > 0 {
+			if err := increaseQuotaData(quotaData); err != nil {
+				failed = append(failed, cloneQuotaData(quotaData))
+				continue
+			}
+		} else {
+			if err := DB.Table("quota_data").Create(quotaData).Error; err != nil {
+				common.SysLog(common.LogText("create quota_data error: %s", err))
+				failed = append(failed, cloneQuotaData(quotaData))
+				continue
+			}
+		}
+		saved++
+	}
+
+	if len(failed) > 0 {
+		CacheQuotaDataLock.Lock()
+		for _, item := range failed {
+			logQuotaDataCache(item)
+		}
+		CacheQuotaDataLock.Unlock()
+		common.SysLog(common.LogText("saved dashboard data partially, %d/%d records (%d re-queued)", saved, size, len(failed)))
+		return
+	}
+	common.SysLog(common.LogText("saved dashboard data, %d records", saved))
+}
+
+func increaseQuotaData(quotaData *QuotaData) error {
 	err := DB.Table("quota_data").
 		Where("user_id = ? and username = ? and model_name = ? and created_at = ? and use_group = ? and token_id = ? and channel_id = ? and node_name = ?",
 			quotaData.UserID, quotaData.Username, quotaData.ModelName, quotaData.CreatedAt, quotaData.UseGroup, quotaData.TokenID, quotaData.ChannelID, quotaData.NodeName).
@@ -146,6 +185,7 @@ func increaseQuotaData(quotaData *QuotaData) {
 	if err != nil {
 		common.SysLog(common.LogText("increaseQuotaData error: %s", err))
 	}
+	return err
 }
 
 func GetQuotaDataByUsername(username string, startTime int64, endTime int64) (quotaData []*QuotaData, err error) {

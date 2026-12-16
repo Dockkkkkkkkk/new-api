@@ -98,6 +98,9 @@ func TestHarnessGatewayEndToEnd(t *testing.T) {
 		&model.User{},
 		&model.Channel{},
 		&model.Ability{},
+		&model.Model{},
+		&model.Vendor{},
+		&model.ModelCallCapability{},
 		&model.HarnessLedgerEvent{},
 	))
 

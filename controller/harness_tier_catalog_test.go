@@ -1325,12 +1325,13 @@ func TestPersistHarnessTierCatalogVersionPreservesConcurrentTierEdits(t *testing
 		{ID: "chat", DisplayName: "通用对话", Kind: setting.HarnessCatalogKindText},
 	})
 
+	targetVersion := setting.GetHarnessCatalogConfig().HarnessCatalogVersion + 5
 	staleSnapshot := setting.HarnessCatalogConfig{
 		Tiers: []setting.HarnessCatalogTier{
 			{ID: "chat", DisplayName: "旧名称", Kind: setting.HarnessCatalogKindText},
 		},
 		DefaultTier:           "chat",
-		HarnessCatalogVersion: 7,
+		HarnessCatalogVersion: targetVersion,
 		Fingerprint:           "W/\"catalog-fp-7\"",
 	}
 
@@ -1342,7 +1343,7 @@ func TestPersistHarnessTierCatalogVersionPreservesConcurrentTierEdits(t *testing
 			{ID: "video", DisplayName: "视频", Kind: setting.HarnessCatalogKindVideo},
 		},
 		DefaultTier:           "chat",
-		HarnessCatalogVersion: 5,
+		HarnessCatalogVersion: targetVersion - 2,
 	})
 	require.NoError(t, err)
 	common.OptionMapRWMutex.Lock()
@@ -1354,6 +1355,6 @@ func TestPersistHarnessTierCatalogVersionPreservesConcurrentTierEdits(t *testing
 	after := setting.GetHarnessCatalogConfig()
 	require.Len(t, after.Tiers, 2, "concurrently added tier must not be clobbered")
 	assert.Equal(t, "新名称", after.Tiers[0].DisplayName)
-	assert.Equal(t, int64(7), after.HarnessCatalogVersion)
+	assert.Equal(t, targetVersion, after.HarnessCatalogVersion)
 	assert.Equal(t, "W/\"catalog-fp-7\"", after.Fingerprint)
 }

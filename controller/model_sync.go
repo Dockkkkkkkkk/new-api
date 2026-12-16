@@ -124,16 +124,94 @@ func getHTTPClient() *http.Client {
 	return httpClient
 }
 
-func fetchJSON[T any](ctx context.Context, url string, out *upstreamEnvelope[T]) error {
+type permanentMetadataSyncError struct {
+	err error
+}
+
+func (e permanentMetadataSyncError) Error() string {
+	return e.err.Error()
+}
+
+func (e permanentMetadataSyncError) Unwrap() error {
+	return e.err
+}
+
+func decodeMetadataEnvelope[T any](buf []byte) (upstreamEnvelope[T], error) {
+	trimmed := strings.TrimSpace(string(buf))
+	if trimmed == "" {
+		return upstreamEnvelope[T]{}, permanentMetadataSyncError{err: errors.New("empty upstream metadata payload")}
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		var arr []T
+		if err := common.Unmarshal(buf, &arr); err != nil {
+			return upstreamEnvelope[T]{}, permanentMetadataSyncError{err: err}
+		}
+		return upstreamEnvelope[T]{Success: true, Data: arr}, nil
+	}
+	var raw struct {
+		Success *bool  `json:"success"`
+		Message string `json:"message"`
+		Data    []T    `json:"data"`
+	}
+	if err := common.Unmarshal(buf, &raw); err != nil {
+		return upstreamEnvelope[T]{}, permanentMetadataSyncError{err: err}
+	}
+	if raw.Success == nil {
+		return upstreamEnvelope[T]{}, permanentMetadataSyncError{err: errors.New("upstream metadata envelope missing success flag")}
+	}
+	if !*raw.Success {
+		msg := strings.TrimSpace(raw.Message)
+		if msg == "" {
+			msg = "upstream metadata source reported failure"
+		}
+		return upstreamEnvelope[T]{Success: false, Message: msg, Data: raw.Data}, permanentMetadataSyncError{err: errors.New(msg)}
+	}
+	if raw.Data == nil {
+		return upstreamEnvelope[T]{}, permanentMetadataSyncError{err: errors.New("upstream metadata envelope missing data array")}
+	}
+	return upstreamEnvelope[T]{Success: true, Message: raw.Message, Data: raw.Data}, nil
+}
+
+func sleepWithContext(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+func shouldRetryMetadataFetch(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+	var perm permanentMetadataSyncError
+	return !errors.As(err, &perm)
+}
+
+func fetchJSON[T any](ctx context.Context, url string, out *upstreamEnvelope[T], validate ...func([]T) error) error {
 	var lastErr error
 	attempts := max(common.GetEnvOrDefault("SYNC_HTTP_RETRY", 3), 1)
 	baseDelay := 200 * time.Millisecond
 	maxMB := common.GetEnvOrDefault("SYNC_HTTP_MAX_MB", 10)
 	maxBytes := int64(maxMB) << 20
+	var validator func([]T) error
+	if len(validate) > 0 {
+		validator = validate[0]
+	}
+
 	for attempt := 0; attempt < attempts; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 		if err != nil {
-			return err
+			return permanentMetadataSyncError{err: err}
 		}
 		// ETag conditional request
 		cacheMutex.RLock()
@@ -145,86 +223,86 @@ func fetchJSON[T any](ctx context.Context, url string, out *upstreamEnvelope[T])
 		resp, err := getHTTPClient().Do(req)
 		if err != nil {
 			lastErr = err
-			// backoff with jitter
-			sleep := baseDelay * time.Duration(1<<attempt)
-			jitter := time.Duration(rand.Intn(150)) * time.Millisecond
-			time.Sleep(sleep + jitter)
-			continue
-		}
-		func() {
-			defer resp.Body.Close()
-			switch resp.StatusCode {
-			case http.StatusOK:
-				// read body into buffer for caching and flexible decode
-				limited := io.LimitReader(resp.Body, maxBytes+1)
-				buf, err := io.ReadAll(limited)
-				if err != nil {
-					lastErr = err
-					return
-				}
-				if int64(len(buf)) > maxBytes {
-					lastErr = errors.New("upstream metadata exceeds size limit")
-					return
-				}
-				// cache body and ETag
-				cacheMutex.Lock()
-				if et := resp.Header.Get("ETag"); et != "" {
-					etagCache[url] = et
-				}
-				bodyCache[url] = buf
-				cacheMutex.Unlock()
+		} else {
+			func() {
+				defer resp.Body.Close()
+				switch resp.StatusCode {
+				case http.StatusOK:
+					limited := io.LimitReader(resp.Body, maxBytes+1)
+					buf, err := io.ReadAll(limited)
+					if err != nil {
+						lastErr = err
+						return
+					}
+					if int64(len(buf)) > maxBytes {
+						lastErr = permanentMetadataSyncError{err: errors.New("upstream metadata exceeds size limit")}
+						return
+					}
+					decoded, err := decodeMetadataEnvelope[T](buf)
+					if err != nil {
+						lastErr = err
+						return
+					}
+					if validator != nil {
+						if err := validator(decoded.Data); err != nil {
+							lastErr = permanentMetadataSyncError{err: err}
+							return
+						}
+					}
+					// Atomically update ETag and body cache only after payload validation passes.
+					cacheMutex.Lock()
+					if et := strings.TrimSpace(resp.Header.Get("ETag")); et != "" {
+						etagCache[url] = et
+					} else {
+						delete(etagCache, url)
+					}
+					bodyCache[url] = buf
+					cacheMutex.Unlock()
 
-				// Try decode as envelope first
-				if err := common.Unmarshal(buf, out); err != nil {
-					// Try decode as pure array
-					var arr []T
-					if err2 := common.Unmarshal(buf, &arr); err2 != nil {
+					*out = decoded
+					lastErr = nil
+				case http.StatusNotModified:
+					cacheMutex.RLock()
+					buf := bodyCache[url]
+					cacheMutex.RUnlock()
+					if len(buf) == 0 {
+						lastErr = errors.New("cache miss for 304 response")
+						return
+					}
+					decoded, err := decodeMetadataEnvelope[T](buf)
+					if err != nil {
 						lastErr = err
 						return
 					}
-					out.Success = true
-					out.Data = arr
-					out.Message = ""
-				} else {
-					if !out.Success && len(out.Data) == 0 && out.Message == "" {
-						out.Success = true
+					if validator != nil {
+						if err := validator(decoded.Data); err != nil {
+							lastErr = permanentMetadataSyncError{err: err}
+							return
+						}
+					}
+					*out = decoded
+					lastErr = nil
+				default:
+					statusErr := errors.New(resp.Status)
+					if resp.StatusCode >= 400 && resp.StatusCode < 500 && resp.StatusCode != http.StatusRequestTimeout && resp.StatusCode != http.StatusTooManyRequests {
+						lastErr = permanentMetadataSyncError{err: statusErr}
+					} else {
+						lastErr = statusErr
 					}
 				}
-				lastErr = nil
-			case http.StatusNotModified:
-				// use cache
-				cacheMutex.RLock()
-				buf := bodyCache[url]
-				cacheMutex.RUnlock()
-				if len(buf) == 0 {
-					lastErr = errors.New("cache miss for 304 response")
-					return
-				}
-				if err := common.Unmarshal(buf, out); err != nil {
-					var arr []T
-					if err2 := common.Unmarshal(buf, &arr); err2 != nil {
-						lastErr = err
-						return
-					}
-					out.Success = true
-					out.Data = arr
-					out.Message = ""
-				} else {
-					if !out.Success && len(out.Data) == 0 && out.Message == "" {
-						out.Success = true
-					}
-				}
-				lastErr = nil
-			default:
-				lastErr = errors.New(resp.Status)
-			}
-		}()
+			}()
+		}
 		if lastErr == nil {
 			return nil
 		}
+		if attempt+1 >= attempts || !shouldRetryMetadataFetch(lastErr) {
+			return lastErr
+		}
 		sleep := baseDelay * time.Duration(1<<attempt)
 		jitter := time.Duration(rand.Intn(150)) * time.Millisecond
-		time.Sleep(sleep + jitter)
+		if err := sleepWithContext(ctx, sleep+jitter); err != nil {
+			return err
+		}
 	}
 	return lastErr
 }
@@ -252,6 +330,30 @@ type metadataSyncCandidate struct {
 	VendorToCreate string                `json:"vendor_to_create,omitempty"`
 }
 
+func buildValidatedUpstreamModels(items []upstreamModel) (map[string]model.MetadataValues, error) {
+	models := make(map[string]model.MetadataValues, len(items))
+	for _, item := range items {
+		if strings.TrimSpace(item.ModelName) == "" {
+			continue
+		}
+		endpoints := ""
+		if len(item.Endpoints) > 0 && string(item.Endpoints) != "null" {
+			if err := common.Unmarshal(item.Endpoints, &endpoints); err != nil {
+				endpoints = string(item.Endpoints)
+			}
+		}
+		values := model.MetadataValues{Description: item.Description, Icon: item.Icon, Tags: item.Tags, Vendor: strings.TrimSpace(item.VendorName), Endpoints: endpoints, NameRule: item.NameRule, Status: item.Status}
+		if err := model.ValidateMetadataValues(values); err != nil {
+			return nil, fmt.Errorf("model %s: %w", item.ModelName, err)
+		}
+		if _, duplicate := models[item.ModelName]; duplicate {
+			return nil, fmt.Errorf("duplicate upstream model: %s", item.ModelName)
+		}
+		models[item.ModelName] = values
+	}
+	return models, nil
+}
+
 func fetchMetadataCatalog(c *gin.Context, locale string) (metadataSyncSource, map[string]model.MetadataValues, map[string]model.Vendor, error) {
 	resolved, valid := normalizeLocale(locale)
 	if !valid {
@@ -266,7 +368,13 @@ func fetchMetadataCatalog(c *gin.Context, locale string) (metadataSyncSource, ma
 	var modelsErr, vendorsErr error
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go func() { defer wg.Done(); modelsErr = fetchJSON(ctx, modelsURL, &modelsEnv) }()
+	go func() {
+		defer wg.Done()
+		modelsErr = fetchJSON(ctx, modelsURL, &modelsEnv, func(items []upstreamModel) error {
+			_, err := buildValidatedUpstreamModels(items)
+			return err
+		})
+	}()
 	go func() { defer wg.Done(); vendorsErr = fetchJSON(ctx, vendorsURL, &vendorsEnv) }()
 	wg.Wait()
 	if modelsErr != nil {
@@ -278,7 +386,10 @@ func fetchMetadataCatalog(c *gin.Context, locale string) (metadataSyncSource, ma
 	if !modelsEnv.Success || !vendorsEnv.Success {
 		return source, nil, nil, errors.New("upstream metadata source reported failure")
 	}
-	models := make(map[string]model.MetadataValues)
+	models, err := buildValidatedUpstreamModels(modelsEnv.Data)
+	if err != nil {
+		return source, nil, nil, err
+	}
 	vendors := make(map[string]model.Vendor)
 	for _, vendor := range vendorsEnv.Data {
 		vendor.Name = strings.TrimSpace(vendor.Name)
@@ -286,25 +397,6 @@ func fetchMetadataCatalog(c *gin.Context, locale string) (metadataSyncSource, ma
 			continue
 		}
 		vendors[vendor.Name] = model.Vendor{Name: vendor.Name, Description: vendor.Description, Icon: vendor.Icon, Status: vendor.Status}
-	}
-	for _, item := range modelsEnv.Data {
-		if strings.TrimSpace(item.ModelName) == "" {
-			continue
-		}
-		endpoints := ""
-		if len(item.Endpoints) > 0 && string(item.Endpoints) != "null" {
-			if err := common.Unmarshal(item.Endpoints, &endpoints); err != nil {
-				endpoints = string(item.Endpoints)
-			}
-		}
-		values := model.MetadataValues{Description: item.Description, Icon: item.Icon, Tags: item.Tags, Vendor: strings.TrimSpace(item.VendorName), Endpoints: endpoints, NameRule: item.NameRule, Status: item.Status}
-		if err := model.ValidateMetadataValues(values); err != nil {
-			return source, nil, nil, fmt.Errorf("model %s: %w", item.ModelName, err)
-		}
-		if _, duplicate := models[item.ModelName]; duplicate {
-			return source, nil, nil, fmt.Errorf("duplicate upstream model: %s", item.ModelName)
-		}
-		models[item.ModelName] = values
 	}
 	encoded, err := common.Marshal([]any{source.Locale, models, vendors})
 	if err != nil {

@@ -49,9 +49,19 @@ func RerankHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		}
 		requestBody = common.NewReplayableBodyReader(storage)
 	} else {
-		convertedRequest, err := adaptor.ConvertRerankRequest(c, info.RelayMode, *request)
+		convertedRequest, err := func() (converted any, convErr error) {
+			defer func() {
+				if r := recover(); r != nil {
+					convErr = fmt.Errorf("channel adaptor does not implement Rerank request conversion: %v", r)
+				}
+			}()
+			return adaptor.ConvertRerankRequest(c, info.RelayMode, *request)
+		}()
 		if err != nil {
 			return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+		}
+		if convertedRequest == nil {
+			return types.NewError(fmt.Errorf("channel adaptor does not support Rerank request conversion"), types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 		}
 		relaycommon.AppendRequestConversionFromRequest(info, convertedRequest)
 		jsonData, err := common.Marshal(convertedRequest)

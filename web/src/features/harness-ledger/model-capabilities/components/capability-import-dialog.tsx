@@ -162,10 +162,34 @@ export function CapabilityImportDialog(props: CapabilityImportDialogProps) {
       await queryClient.invalidateQueries({
         queryKey: MODEL_CAPABILITIES_QUERY_KEY,
       })
+      const errs = importErrorList(result.errors)
+      if (errs.length > 0 && result.created === 0 && result.updated === 0) {
+        toast.error(
+          t('Import failed with {{count}} errors', {
+            count: errs.length,
+          })
+        )
+        return
+      }
+      if (errs.length > 0) {
+        toast.warning(
+          t(
+            'Import finished with warnings: {{created}} created, {{updated}} updated, {{skipped}} skipped, {{errors}} errors',
+            {
+              created: result.created,
+              updated: result.updated,
+              skipped: result.skipped,
+              errors: errs.length,
+            }
+          )
+        )
+        return
+      }
       toast.success(
-        t('Import finished: {{created}} created, {{updated}} updated', {
+        t('Import finished: {{created}} created, {{updated}} updated, {{skipped}} skipped', {
           created: result.created,
           updated: result.updated,
+          skipped: result.skipped,
         })
       )
     },

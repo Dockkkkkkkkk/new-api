@@ -27,6 +27,7 @@ import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DataTablePage, useDataTable } from '@/components/data-table'
+import { ErrorState } from '@/components/error-state'
 import { SectionPageLayout } from '@/components/layout'
 import { createServerError } from '@/lib/server-error-message'
 
@@ -50,7 +51,7 @@ export function HarnessLedger() {
     [search.status]
   )
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: [
       'harness-ledger',
       page,
@@ -138,24 +139,31 @@ export function HarnessLedger() {
     <SectionPageLayout fixedContent>
       <SectionPageLayout.Title>{t('Ledger')}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <DataTablePage
-          table={table}
-          columns={tableColumns}
-          isLoading={isLoading || (isFetching && !data)}
-          isFetching={isFetching}
-          emptyTitle={t('No ledger records found')}
-          emptyDescription={t(
-            'The ledger records every request the gateway billed. Records appear once traffic reaches the gateway.'
-          )}
-          skeletonKeyPrefix='harness-ledger-skeleton'
-          toolbar={
-            <LedgerFilterBar
-              search={search}
-              onChange={setSearch}
-              total={data?.total ?? 0}
-            />
-          }
-        />
+        {isError && !data ? (
+          <ErrorState
+            description={error instanceof Error ? error.message : t('Failed to load the ledger')}
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <DataTablePage
+            table={table}
+            columns={tableColumns}
+            isLoading={isLoading || (isFetching && !data)}
+            isFetching={isFetching}
+            emptyTitle={t('No ledger records found')}
+            emptyDescription={t(
+              'The ledger records every request the gateway billed. Records appear once traffic reaches the gateway.'
+            )}
+            skeletonKeyPrefix='harness-ledger-skeleton'
+            toolbar={
+              <LedgerFilterBar
+                search={search}
+                onChange={setSearch}
+                total={data?.total ?? 0}
+              />
+            }
+          />
+        )}
       </SectionPageLayout.Content>
     </SectionPageLayout>
   )

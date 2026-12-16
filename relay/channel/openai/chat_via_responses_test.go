@@ -333,3 +333,49 @@ func requireOrderedSubstrings(t *testing.T, s string, parts ...string) {
 		offset += idx + len(part)
 	}
 }
+
+func TestOaiResponsesToChatRejectsTruncatedStreamAndTypelessErrors(t *testing.T) {
+	oldMode := gin.Mode()
+	gin.SetMode(gin.TestMode)
+	t.Cleanup(func() { gin.SetMode(oldMode) })
+
+	t.Run("dropped EOF without DONE or terminal event fails closed", func(t *testing.T) {
+		body := `data: {"type":"response.output_text.delta","delta":"half answer"}` + "\n"
+		c, _, resp, info := newResponsesChatTestContext(t, body, false)
+		_, apiErr := OaiResponsesToChatBufferedStreamHandler(c, info, resp)
+		require.NotNil(t, apiErr)
+	})
+
+	t.Run("incomplete tool call arguments before DONE fails closed", func(t *testing.T) {
+		body := strings.Join([]string{
+			`data: {"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","id":"fc_1","call_id":"call_1","name":"lookup"}}`,
+			`data: {"type":"response.function_call_arguments.delta","output_index":0,"delta":"{\"q\":"}`,
+			`data: [DONE]`,
+			``,
+		}, "\n")
+		c, _, resp, info := newResponsesChatTestContext(t, body, false)
+		_, apiErr := OaiResponsesToChatBufferedStreamHandler(c, info, resp)
+		require.NotNil(t, apiErr)
+	})
+
+	t.Run("top-level SSE error event fails closed", func(t *testing.T) {
+		body := `data: {"type":"error","code":"upstream_overloaded","message":"upstream overloaded"}` + "\n\n"
+		c, _, resp, info := newResponsesChatTestContext(t, body, false)
+		_, apiErr := OaiResponsesToChatBufferedStreamHandler(c, info, resp)
+		require.NotNil(t, apiErr)
+		assert.Contains(t, apiErr.Error(), "upstream overloaded")
+	})
+
+	t.Run("HTTP 200 JSON error without error.type or status failed fails closed", func(t *testing.T) {
+		c, _, resp, info := newResponsesChatTestContext(t, `{"status":"failed","error":{"code":"rate_limit","message":"quota exceeded"}}`, false)
+		_, apiErr := OaiResponsesToChatHandler(c, info, resp)
+		require.NotNil(t, apiErr)
+		assert.Contains(t, apiErr.Error(), "quota exceeded")
+	})
+
+	t.Run("OaiChatToResponsesHandler rejects empty choices", func(t *testing.T) {
+		c, _, resp, info := newResponsesChatTestContext(t, `{"id":"chatcmpl-1","object":"chat.completion","choices":[]}`, false)
+		_, apiErr := OaiChatToResponsesHandler(c, info, resp)
+		require.NotNil(t, apiErr)
+	})
+}

@@ -234,7 +234,7 @@ func TestHarnessVideoSubmissionLocalRejectionContract(t *testing.T) {
 		require.NoError(t, setting.UpdateIntelligentRoutingConfig(oldRouting))
 	})
 
-	require.NoError(t, model.DB.AutoMigrate(&model.Option{}, &model.Channel{}, &model.Task{}))
+	require.NoError(t, model.DB.AutoMigrate(&model.Option{}, &model.Channel{}, &model.Ability{}, &model.Task{}))
 	model.InitOptionMap()
 
 	user := &model.User{Username: "p0-video-e2e", Status: common.UserStatusEnabled, Group: "default", Quota: 1 << 30}
@@ -251,11 +251,17 @@ func TestHarnessVideoSubmissionLocalRejectionContract(t *testing.T) {
 		Key:    "p0-video-plugin-key",
 		Status: common.ChannelStatusEnabled,
 		Name:   "p0-video-supplyvideo",
-		Models: "seedance2-480p-second-noref",
+		Models: "seedance2-480p-token-no-video",
 		Group:  "default",
 	}
 	pluginChannel.SetSetting(kitdto.ChannelSettings{TaskPluginKey: "supplyvideo"})
 	require.NoError(t, pluginChannel.Insert())
+	require.NoError(t, setting.UpdateIntelligentRoutingConfig(setting.IntelligentRoutingConfig{
+		PricingGroupOrder: []string{"default"},
+		Groups: []setting.IntelligentRoutingGroup{{
+			ID: "chat", Name: "Chat", ChannelOrder: []int{pluginChannel.Id},
+		}},
+	}))
 	model.InitChannelCache()
 
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -289,7 +295,7 @@ func TestHarnessVideoSubmissionLocalRejectionContract(t *testing.T) {
 		return recorder
 	}
 
-	noReferenceBody := `{"model":"seedance2-480p-second-noref","prompt":"a boat","seconds":4,"video_with_roles":[{"role":"reference_video","url":"https://example.com/reference.mp4"}]}`
+	noReferenceBody := `{"model":"seedance2-480p-token-no-video","prompt":"a boat","seconds":5,"video_with_roles":[{"role":"reference_video","url":"https://example.com/reference.mp4"}]}`
 
 	requireHarnessVideoError := func(t *testing.T, recorder *httptest.ResponseRecorder, wantCode string) {
 		t.Helper()

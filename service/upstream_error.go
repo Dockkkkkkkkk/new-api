@@ -33,7 +33,7 @@ const (
 var (
 	missingTaskFieldPattern    = regexp.MustCompile(`(?i)(?:field\s+)?([a-z][a-z0-9_.-]{0,63})\s+(?:field\s+)?is\s+required`)
 	unsupportedTaskSpecPattern = regexp.MustCompile(
-		`(?i)not\s+supported|unsupported|does\s+not\s+support|does\s+not\s+accept|invalid\s+(?:size|resolution|aspect[ _-]?ratio)|(?:size|resolution|aspect[ _-]?ratio)\s+is\s+invalid`,
+		`(?i)not\s+supported|unsupported|do(?:es)?\s+not\s+support|do(?:es)?\s+not\s+accept|supports\s+at\s+most\s+0\s+items|invalid\s+(?:size|resolution|aspect[ _-]?ratio)|(?:size|resolution|aspect[ _-]?ratio)\s+is\s+invalid`,
 	)
 )
 

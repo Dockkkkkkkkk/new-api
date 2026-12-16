@@ -2,6 +2,7 @@ package openai
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -20,6 +21,36 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+func hasNonEmptyOpenAIError(oaiErr *types.OpenAIError) bool {
+	if oaiErr == nil {
+		return false
+	}
+	if strings.TrimSpace(oaiErr.Type) != "" || strings.TrimSpace(oaiErr.Message) != "" {
+		return true
+	}
+	return oaiErr.Code != nil && strings.TrimSpace(fmt.Sprint(oaiErr.Code)) != ""
+}
+
+func withNormalizedOpenAIError(oaiErr types.OpenAIError, statusCode int) *types.NewAPIError {
+	if strings.TrimSpace(oaiErr.Type) == "" {
+		oaiErr.Type = "upstream_error"
+	}
+	if statusCode < http.StatusBadRequest {
+		statusCode = http.StatusBadGateway
+	}
+	return types.WithOpenAIError(oaiErr, statusCode)
+}
+
+func responsesStatusIsFailed(raw json.RawMessage) (string, bool) {
+	trimmed := strings.Trim(string(raw), "\" \t\r\n")
+	switch strings.ToLower(trimmed) {
+	case "failed", "cancelled", "canceled":
+		return strings.ToLower(trimmed), true
+	default:
+		return trimmed, false
+	}
+}
+
 func OaiResponsesToChatHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Response) (*dto.Usage, *types.NewAPIError) {
 	if resp == nil || resp.Body == nil {
 		return nil, types.NewOpenAIError(fmt.Errorf("invalid response"), types.ErrorCodeBadResponse, http.StatusInternalServerError)
@@ -37,8 +68,11 @@ func OaiResponsesToChatHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
 		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
 
-	if oaiError := responsesResp.GetOpenAIError(); oaiError != nil && oaiError.Type != "" {
-		return nil, types.WithOpenAIError(*oaiError, resp.StatusCode)
+	if oaiError := responsesResp.GetOpenAIError(); hasNonEmptyOpenAIError(oaiError) {
+		return nil, withNormalizedOpenAIError(*oaiError, resp.StatusCode)
+	}
+	if failedStatus, failed := responsesStatusIsFailed(responsesResp.Status); failed {
+		return nil, types.NewOpenAIError(fmt.Errorf("upstream responses status: %s", failedStatus), types.ErrorCodeBadResponse, http.StatusBadGateway)
 	}
 
 	info.ObserveResponseModel(responsesResp.Model)
@@ -66,6 +100,8 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 	accumulator := relayconvert.NewResponsesBufferedAccumulator()
 	var finalResponse *dto.OpenAIResponsesResponse
 	var streamErr *types.NewAPIError
+	sawDoneMarker := false
+	pendingToolArgDeltas := make(map[int]bool)
 
 	scanner := helper.NewStreamScanner(resp.Body)
 	scanner.Split(bufio.ScanLines)
@@ -78,6 +114,7 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 		data = strings.TrimSpace(data)
 		if data == "" || data == "[DONE]" {
 			if data == "[DONE]" {
+				sawDoneMarker = true
 				break
 			}
 			continue
@@ -95,8 +132,30 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 		service.ObserveResponsesOutcome(info, &streamResp)
 		accumulator.ProcessEvent(&streamResp)
 		switch streamResp.Type {
+		case "response.function_call_arguments.delta", "response.custom_tool_call_input.delta":
+			idx := 0
+			if streamResp.OutputIndex != nil {
+				idx = *streamResp.OutputIndex
+			}
+			pendingToolArgDeltas[idx] = true
+		case "response.function_call_arguments.done", "response.custom_tool_call_input.done":
+			idx := 0
+			if streamResp.OutputIndex != nil {
+				idx = *streamResp.OutputIndex
+			}
+			delete(pendingToolArgDeltas, idx)
 		case "response.completed", "response.done", "response.incomplete":
 			finalResponse = streamResp.Response
+			if finalResponse != nil {
+				if oaiErr := finalResponse.GetOpenAIError(); hasNonEmptyOpenAIError(oaiErr) {
+					streamErr = withNormalizedOpenAIError(*oaiErr, http.StatusBadGateway)
+					break
+				}
+				if failedStatus, failed := responsesStatusIsFailed(finalResponse.Status); failed {
+					streamErr = types.NewOpenAIError(fmt.Errorf("upstream responses stream finished with status %s", failedStatus), types.ErrorCodeBadResponse, http.StatusBadGateway)
+					break
+				}
+			}
 			if streamResp.Type == "response.incomplete" {
 				if finalResponse == nil {
 					finalResponse = &dto.OpenAIResponsesResponse{}
@@ -105,14 +164,23 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 					finalResponse.Status = []byte(`"incomplete"`)
 				}
 			}
-		case "response.failed", "response.error":
+		case "response.failed", "response.error", "error":
 			if streamResp.Response != nil {
-				if oaiErr := streamResp.Response.GetOpenAIError(); oaiErr != nil && oaiErr.Type != "" {
-					streamErr = types.WithOpenAIError(*oaiErr, http.StatusInternalServerError)
+				if oaiErr := streamResp.Response.GetOpenAIError(); hasNonEmptyOpenAIError(oaiErr) {
+					streamErr = withNormalizedOpenAIError(*oaiErr, http.StatusBadGateway)
 					break
 				}
 			}
-			streamErr = types.NewOpenAIError(fmt.Errorf("responses stream error: %s", streamResp.Type), types.ErrorCodeBadResponse, http.StatusInternalServerError)
+			if strings.TrimSpace(streamResp.Message) != "" || strings.TrimSpace(streamResp.Code) != "" {
+				streamErr = withNormalizedOpenAIError(types.OpenAIError{
+					Type:    "upstream_error",
+					Code:    streamResp.Code,
+					Message: streamResp.Message,
+					Param:   streamResp.Param,
+				}, http.StatusBadGateway)
+				break
+			}
+			streamErr = types.NewOpenAIError(fmt.Errorf("responses stream error: %s", streamResp.Type), types.ErrorCodeBadResponse, http.StatusBadGateway)
 		}
 		if streamErr != nil || finalResponse != nil {
 			break
@@ -125,6 +193,14 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponse, http.StatusInternalServerError)
 	}
 	if finalResponse == nil {
+		if !sawDoneMarker {
+			info.StreamStatus.MarkTerminalMissing()
+			return nil, types.NewOpenAIError(fmt.Errorf("responses stream ended before terminal event"), types.ErrorCodeBadResponse, http.StatusBadGateway)
+		}
+		if len(pendingToolArgDeltas) > 0 {
+			info.StreamStatus.MarkTerminalMissing()
+			return nil, types.NewOpenAIError(fmt.Errorf("responses stream ended with incomplete tool call arguments"), types.ErrorCodeBadResponse, http.StatusBadGateway)
+		}
 		finalResponse = &dto.OpenAIResponsesResponse{
 			ID:        helper.GetResponseID(c),
 			CreatedAt: dto.IntValue(time.Now().Unix()),

@@ -93,9 +93,19 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		}
 		requestBody = common.NewReplayableBodyReader(storage)
 	} else {
-		convertedRequest, err := adaptor.ConvertClaudeRequest(c, info, request)
+		convertedRequest, err := func() (converted any, convErr error) {
+			defer func() {
+				if r := recover(); r != nil {
+					convErr = fmt.Errorf("channel adaptor does not implement Claude request conversion: %v", r)
+				}
+			}()
+			return adaptor.ConvertClaudeRequest(c, info, request)
+		}()
 		if err != nil {
 			return newConvertRequestFailedError(c, info, err)
+		}
+		if convertedRequest == nil {
+			return newConvertRequestFailedError(c, info, fmt.Errorf("channel adaptor returned nil Claude request"))
 		}
 		relaycommon.AppendRequestConversionFromRequest(info, convertedRequest)
 		jsonData, err := common.Marshal(convertedRequest)
