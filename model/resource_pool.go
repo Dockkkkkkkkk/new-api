@@ -18,7 +18,8 @@ import (
 // route, and the platform's model list follows channel changes automatically.
 //
 // A declared model is only offered when the same channel also has an enabled
-// ability for it. Channel declarations and abilities can drift (a manual DB
+// ability in an opted-in pricing group with a configured ratio.
+// Channel declarations and abilities can drift (a manual DB
 // edit, a failed ability refresh after an upstream sync), and an enabled
 // channel's models string alone is not proof that the channel can actually
 // serve the model.
@@ -59,7 +60,6 @@ func ResourcePoolModelsWithError(poolID string) ([]string, error) {
 	// DB is nil in unit tests that only exercise the pure channel-order logic;
 	// in that case preserve the historical behavior and skip the ability filter.
 	var abilityModels map[int]map[string]struct{}
-	var abilityNormalized map[int]map[string]struct{}
 	if DB != nil {
 		var abilities []Ability
 		if err := DB.Where("channel_id IN ? AND enabled = ?", enabledIDs, true).Find(&abilities).Error; err != nil {
@@ -67,20 +67,23 @@ func ResourcePoolModelsWithError(poolID string) ([]string, error) {
 			return nil, err
 		}
 		abilityModels = make(map[int]map[string]struct{}, len(enabledIDs))
-		abilityNormalized = make(map[int]map[string]struct{}, len(enabledIDs))
+		// Match GetPreferredPricingGroupForChannelModel without per-model
+		// queries. A group is useful only on this channel and this ability.
+		eligibleGroups := make(map[string]bool)
 		for _, ability := range abilities {
-			name := strings.TrimSpace(ability.Model)
-			if name == "" {
+			eligible, known := eligibleGroups[ability.Group]
+			if !known {
+				_, optedIn := setting.GetIntelligentRoutingPricingGroupRank(ability.Group)
+				eligible = optedIn && ratio_setting.ContainsGroupRatio(ability.Group)
+				eligibleGroups[ability.Group] = eligible
+			}
+			if !eligible || ability.Model == "" {
 				continue
 			}
 			if abilityModels[ability.ChannelId] == nil {
 				abilityModels[ability.ChannelId] = make(map[string]struct{})
-				abilityNormalized[ability.ChannelId] = make(map[string]struct{})
 			}
-			abilityModels[ability.ChannelId][name] = struct{}{}
-			if normalized := ratio_setting.RoutingMatchModelName(name); normalized != "" {
-				abilityNormalized[ability.ChannelId][normalized] = struct{}{}
-			}
+			abilityModels[ability.ChannelId][ability.Model] = struct{}{}
 		}
 	}
 
@@ -101,7 +104,7 @@ func ResourcePoolModelsWithError(poolID string) ([]string, error) {
 			if _, exists := seen[name]; exists {
 				continue
 			}
-			if DB != nil && !resourcePoolAbilityAllows(abilityModels[channelID], abilityNormalized[channelID], name) {
+			if DB != nil && !resourcePoolAbilityAllows(abilityModels[channelID], name) {
 				continue
 			}
 			seen[name] = struct{}{}
@@ -113,14 +116,14 @@ func ResourcePoolModelsWithError(poolID string) ([]string, error) {
 }
 
 // resourcePoolAbilityAllows reports whether the channel has an enabled ability
-// for the declared model. Exact names are checked first; the routing-normalized
-// name covers the same aliases channel selection uses.
-func resourcePoolAbilityAllows(exact, normalized map[string]struct{}, modelName string) bool {
+// for the declared model. Normalize only the request, just as the channel
+// selector does. Two distinct aliases with a common base are not equivalent.
+func resourcePoolAbilityAllows(exact map[string]struct{}, modelName string) bool {
 	if _, ok := exact[modelName]; ok {
 		return true
 	}
 	if normalizedName := ratio_setting.RoutingMatchModelName(modelName); normalizedName != "" {
-		if _, ok := normalized[normalizedName]; ok {
+		if _, ok := exact[normalizedName]; ok {
 			return true
 		}
 	}

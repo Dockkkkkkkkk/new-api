@@ -42,6 +42,8 @@ func setupHarnessTierCatalogTestDB(t *testing.T, channelsForPool map[string][]st
 	oldLogDB := model.LOG_DB
 	oldMemoryCacheEnabled := common.MemoryCacheEnabled
 	oldOptionMap := common.OptionMap
+	oldRouting := setting.GetIntelligentRoutingConfig()
+	oldGroupRatio := ratio_setting.GroupRatio2JSONString()
 
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared", strings.ReplaceAll(t.Name(), "/", "-"))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
@@ -59,6 +61,8 @@ func setupHarnessTierCatalogTestDB(t *testing.T, channelsForPool map[string][]st
 		model.DB = oldDB
 		model.LOG_DB = oldLogDB
 		common.MemoryCacheEnabled = oldMemoryCacheEnabled
+		require.NoError(t, setting.UpdateIntelligentRoutingConfig(oldRouting))
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(oldGroupRatio))
 		common.OptionMapRWMutex.Lock()
 		common.OptionMap = oldOptionMap
 		common.OptionMapRWMutex.Unlock()
@@ -95,10 +99,13 @@ func setupHarnessTierCatalogTestDB(t *testing.T, channelsForPool map[string][]st
 		channelOrder[poolID] = []int{channel.Id}
 	}
 	if len(channelOrder) > 0 {
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default": 1}`))
 		payload, marshalErr := common.Marshal(struct {
-			Groups []map[string]any `json:"groups"`
+			Groups            []map[string]any `json:"groups"`
+			PricingGroupOrder []string         `json:"pricing_group_order"`
 		}{
-			Groups: poolGroupsFromOrder(channelOrder, poolIDs),
+			Groups:            poolGroupsFromOrder(channelOrder, poolIDs),
+			PricingGroupOrder: []string{"default"},
 		})
 		require.NoError(t, marshalErr)
 		common.OptionMapRWMutex.Lock()
@@ -662,7 +669,9 @@ func TestGetHarnessTierCatalogDoesNotPublishProcurementNotes(t *testing.T) {
 func TestHarnessModelCapabilitySeedProjectionHasNoProcurementData(t *testing.T) {
 	rows, err := model.LoadModelCallCapabilitySeed()
 	require.NoError(t, err)
-	require.Len(t, rows, 77)
+	// The model package pins the reviewed seed count. Exercise every
+	// row here even when new display names are added to that dataset.
+	require.NotEmpty(t, rows)
 	for index, row := range rows {
 		payload, err := common.Marshal(harnessModelCapabilityFromRow(row))
 		require.NoError(t, err)

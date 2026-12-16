@@ -6,11 +6,63 @@ import (
 
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 const harnessTierCatalogAbilityModelX = "model-x"
+
+func TestHarnessTierCatalogTracksEligiblePricingGroups(t *testing.T) {
+	setupHarnessTierCatalogTestDB(t, map[string][]string{
+		"plan":  {"shared-model"},
+		"video": {"shared-model", "other-model"},
+	})
+	priceHarnessTierCatalogModels(t, "shared-model", "other-model")
+	configureHarnessTierCatalogTiers(t, []setting.HarnessCatalogTier{
+		{ID: "video", DisplayName: "视频", Kind: setting.HarnessCatalogKindVideo},
+		{ID: "plan", DisplayName: "畅用计划", Kind: setting.HarnessCatalogKindVideo},
+	})
+	ids, ok := setting.GetIntelligentRoutingGroupChannelOrder("video")
+	require.True(t, ok)
+	result := model.DB.Model(&model.Ability{}).
+		Where("channel_id = ? AND model = ?", ids[0], "shared-model").
+		Update("group", "secondary")
+	require.NoError(t, result.Error)
+	require.Equal(t, int64(1), result.RowsAffected)
+	first := requestHarnessTierCatalog(t, "", true)
+	require.Equal(t, http.StatusOK, first.Code)
+	_, items := catalogItems(t, first)
+	require.Len(t, items, 2)
+	assert.Equal(t, []any{"other-model"}, items[0]["models"])
+	assert.NotContains(t, items[0]["model_capabilities"], "shared-model")
+	assert.Equal(t, []any{"shared-model"}, items[1]["models"])
+	etag := first.Header().Get("ETag")
+	require.NotEmpty(t, etag)
+
+	config := setting.GetIntelligentRoutingConfig()
+	config.PricingGroupOrder = append(config.PricingGroupOrder, "secondary")
+	require.NoError(t, setting.UpdateIntelligentRoutingConfig(config))
+	// Opt-in alone cannot make the model routable until the group has a ratio.
+	assert.Equal(t, http.StatusNotModified, requestHarnessTierCatalog(t, etag, true).Code)
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"default": 1, "secondary": 0.9}`))
+	second := requestHarnessTierCatalog(t, etag, true)
+	require.Equal(t, http.StatusOK, second.Code)
+	assert.NotEqual(t, etag, second.Header().Get("ETag"))
+	_, items = catalogItems(t, second)
+	assert.Equal(t, []any{"other-model", "shared-model"}, items[0]["models"])
+	assert.Contains(t, items[0]["model_capabilities"], "shared-model")
+
+	config.PricingGroupOrder = nil
+	require.NoError(t, setting.UpdateIntelligentRoutingConfig(config))
+	third := requestHarnessTierCatalog(t, second.Header().Get("ETag"), true)
+	require.Equal(t, http.StatusOK, third.Code)
+	_, items = catalogItems(t, third)
+	for _, item := range items {
+		assert.Equal(t, []any{}, item["models"])
+		assert.NotContains(t, item, "model_capabilities")
+	}
+}
 
 // TestHarnessTierCatalogAbilityFilteringIsPerPool pins the A3 ability filter at
 // pool granularity. The same model id may be declared by channels in two pools:
