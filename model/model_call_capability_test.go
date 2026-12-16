@@ -446,3 +446,67 @@ func countModelCallCapabilityRows(t *testing.T, db *gorm.DB) int64 {
 	require.NoError(t, db.Model(&ModelCallCapability{}).Count(&count).Error)
 	return count
 }
+
+func TestSyncModelCallCapabilitiesFromSeedInsertsMissingAndPreservesOperatorAndVerifiedRows(t *testing.T) {
+	db := openModelCallCapabilityDB(t, "sqlite")
+	previous := DB
+	DB = db
+	t.Cleanup(func() { DB = previous })
+
+	// 1. Seed initial 116 rows, then simulate an older DB missing the 6 Wan 3.0 Standard/Prime rows,
+	// having an outdated Kling 4.0 720P row (with one verified entry), and having one operator-edited row.
+	created, err := SeedModelCallCapabilitiesIfEmpty()
+	require.NoError(t, err)
+	require.Equal(t, 116, created)
+
+	require.NoError(t, db.Where("model_name LIKE ?", "Wan 3.0 Standard%").Or("model_name LIKE ?", "Wan 3.0 Prime%").Delete(&ModelCallCapability{}).Error)
+	assert.EqualValues(t, 110, countModelCallCapabilityRows(t, db))
+
+	kling, err := GetModelCallCapabilityByPair("Kling 4.0 720P", "video")
+	require.NoError(t, err)
+	require.NotNil(t, kling)
+	kling.InputModes = ModelCallCapabilityStringList{ModelCallCapabilityInputModeTextToVideo, ModelCallCapabilityInputModeFirstFrame}
+	kling.MaxReferenceVideos = 0
+	kling.Verification = ModelCallCapabilityVerificationList{{
+		InputMode:         ModelCallCapabilityInputModeTextToVideo,
+		AspectRatio:       "16:9",
+		Resolution:        "720p",
+		Status:            ModelCallCapabilityStatusVerified,
+		EvidenceRequestID: "req_verified_kling_01",
+		VerifiedAt:        1700000000,
+	}}
+	require.NoError(t, db.Save(kling).Error)
+
+	operatorRow, err := GetModelCallCapabilityByPair("Seedance 2.0 720P", "video")
+	require.NoError(t, err)
+	require.NotNil(t, operatorRow)
+	operatorRow.DurationMax = 12
+	operatorRow.UpdatedBy = 42
+	operatorRow.Source = "manual"
+	require.NoError(t, db.Save(operatorRow).Error)
+
+	// 2. Reconcile from seed: 6 missing Wan rows created, 1 outdated Kling row updated, operator row untouched!
+	syncCreated, syncUpdated, err := SyncModelCallCapabilitiesFromSeed()
+	require.NoError(t, err)
+	assert.Equal(t, 6, syncCreated)
+	assert.Equal(t, 1, syncUpdated)
+	assert.EqualValues(t, 116, countModelCallCapabilityRows(t, db))
+
+	klingAfter, err := GetModelCallCapabilityByPair("Kling 4.0 720P", "video")
+	require.NoError(t, err)
+	require.NotNil(t, klingAfter)
+	assert.Contains(t, []string(klingAfter.InputModes), ModelCallCapabilityInputModeReferenceVideo)
+	assert.Equal(t, 5, klingAfter.MaxReferenceVideos)
+	assert.True(t, klingAfter.hasVerificationStatus(ModelCallCapabilityStatusVerified), "verified evidence must be preserved")
+
+	operatorAfter, err := GetModelCallCapabilityByPair("Seedance 2.0 720P", "video")
+	require.NoError(t, err)
+	require.NotNil(t, operatorAfter)
+	assert.Equal(t, 12, operatorAfter.DurationMax, "operator-edited row must not be overwritten")
+
+	// 3. Second sync is an exact idempotent no-op.
+	syncCreated2, syncUpdated2, err := SyncModelCallCapabilitiesFromSeed()
+	require.NoError(t, err)
+	assert.Zero(t, syncCreated2)
+	assert.Zero(t, syncUpdated2)
+}

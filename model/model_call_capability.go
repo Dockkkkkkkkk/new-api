@@ -747,6 +747,195 @@ func installModelCallCapabilitySeed(db *gorm.DB, rows []ModelCallCapability) (in
 	return len(rows), nil
 }
 
+func isSeedManagedCapabilitySource(source string) bool {
+	switch strings.TrimSpace(source) {
+	case "", "seed", "excel+supplier_doc", "display-migration":
+		return true
+	default:
+		return false
+	}
+}
+
+func mergeModelCallCapabilityVerification(existing, seed ModelCallCapabilityVerificationList) ModelCallCapabilityVerificationList {
+	verifiedByKey := make(map[string]ModelCallCapabilityVerification)
+	keyOf := func(v ModelCallCapabilityVerification) string {
+		return v.InputMode + "|" + v.AspectRatio + "|" + v.Resolution
+	}
+	for _, entry := range existing {
+		if entry.Status == ModelCallCapabilityStatusVerified && strings.TrimSpace(entry.EvidenceRequestID) != "" {
+			verifiedByKey[keyOf(entry)] = entry
+		}
+	}
+	if len(verifiedByKey) == 0 {
+		out := make(ModelCallCapabilityVerificationList, len(seed))
+		copy(out, seed)
+		return out
+	}
+	merged := make(ModelCallCapabilityVerificationList, 0, len(seed)+len(verifiedByKey))
+	seen := make(map[string]struct{}, len(seed))
+	for _, entry := range seed {
+		k := keyOf(entry)
+		seen[k] = struct{}{}
+		if verified, ok := verifiedByKey[k]; ok {
+			merged = append(merged, verified)
+			continue
+		}
+		merged = append(merged, entry)
+	}
+	for _, entry := range existing {
+		if entry.Status == ModelCallCapabilityStatusVerified && strings.TrimSpace(entry.EvidenceRequestID) != "" {
+			k := keyOf(entry)
+			if _, ok := seen[k]; !ok {
+				merged = append(merged, entry)
+			}
+		}
+	}
+	return merged
+}
+
+func capabilityStructuralFieldsEqual(a, b ModelCallCapability) bool {
+	a.DeriveFrameSupportFromInputModes()
+	b.DeriveFrameSupportFromInputModes()
+	aRef := NormalizeModelCallCapabilityReferenceVideoBilling(a.ReferenceVideoBilling)
+	bRef := NormalizeModelCallCapabilityReferenceVideoBilling(b.ReferenceVideoBilling)
+	if a.Kind != b.Kind ||
+		a.DurationMin != b.DurationMin ||
+		a.DurationMax != b.DurationMax ||
+		a.DurationStep != b.DurationStep ||
+		a.MaxReferenceImages != b.MaxReferenceImages ||
+		a.MaxReferenceVideos != b.MaxReferenceVideos ||
+		a.MaxReferenceAudios != b.MaxReferenceAudios ||
+		a.SupportsAutoDuration != b.SupportsAutoDuration ||
+		a.SupportsFirstFrame != b.SupportsFirstFrame ||
+		a.SupportsLastFrame != b.SupportsLastFrame ||
+		a.SupportsAudio != b.SupportsAudio ||
+		a.BillingBasis != b.BillingBasis ||
+		aRef != bRef ||
+		!slices.Equal(a.InputModes, b.InputModes) ||
+		!slices.Equal(a.AspectRatios, b.AspectRatios) ||
+		!slices.Equal(a.Resolutions, b.Resolutions) ||
+		!slices.Equal(a.FixedDurations, b.FixedDurations) {
+		return false
+	}
+	aContract, _ := a.RequestContract.Value()
+	bContract, _ := b.RequestContract.Value()
+	return aContract == bContract
+}
+
+// SyncModelCallCapabilitiesFromSeed reconciles a non-empty capability table
+// with the compiled seed: missing (model_name, resource_pool) rows are inserted,
+// and seed-managed rows whose structural capability contract changed are updated
+// while preserving verified evidence and operator-authoredrows (UpdatedBy != 0
+// or custom Source).
+func SyncModelCallCapabilitiesFromSeed() (int, int, error) {
+	if DB == nil {
+		return 0, 0, nil
+	}
+	rows, err := LoadModelCallCapabilitySeed()
+	if err != nil {
+		return 0, 0, err
+	}
+	return syncModelCallCapabilitySeed(DB, rows)
+}
+
+func syncModelCallCapabilitySeed(db *gorm.DB, rows []ModelCallCapability) (int, int, error) {
+	if db == nil || len(rows) == 0 {
+		return 0, 0, nil
+	}
+	for index := range rows {
+		if err := ValidateModelCallCapabilityRow(rows[index]); err != nil {
+			return 0, 0, fmt.Errorf("model call capability seed row %d (%q): %w", index, rows[index].ModelName, err)
+		}
+	}
+
+	created := 0
+	updated := 0
+	err := db.Transaction(func(tx *gorm.DB) error {
+		var existingRows []ModelCallCapability
+		if err := tx.Find(&existingRows).Error; err != nil {
+			return err
+		}
+		byKey := make(map[string]ModelCallCapability, len(existingRows))
+		for _, row := range existingRows {
+			byKey[row.ResourcePool+"\x00"+row.ModelName] = row
+		}
+
+		now := common.GetTimestamp()
+		var toInsert []ModelCallCapability
+		for _, seedRow := range rows {
+			seedRow.DeriveFrameSupportFromInputModes()
+			seedRow.ReferenceVideoBilling = NormalizeModelCallCapabilityReferenceVideoBilling(seedRow.ReferenceVideoBilling)
+			key := seedRow.ResourcePool + "\x00" + seedRow.ModelName
+			existing, found := byKey[key]
+			if !found {
+				seedRow.ID = 0
+				seedRow.CreatedAt = now
+				seedRow.UpdatedAt = now
+				toInsert = append(toInsert, seedRow)
+				continue
+			}
+			if existing.UpdatedBy != 0 || !isSeedManagedCapabilitySource(existing.Source) {
+				continue
+			}
+			if capabilityStructuralFieldsEqual(existing, seedRow) {
+				continue
+			}
+
+			merged := existing
+			merged.Kind = seedRow.Kind
+			merged.InputModes = seedRow.InputModes
+			merged.AspectRatios = seedRow.AspectRatios
+			merged.Resolutions = seedRow.Resolutions
+			merged.DurationMin = seedRow.DurationMin
+			merged.DurationMax = seedRow.DurationMax
+			merged.DurationStep = seedRow.DurationStep
+			merged.FixedDurations = seedRow.FixedDurations
+			merged.MaxReferenceImages = seedRow.MaxReferenceImages
+			merged.MaxReferenceVideos = seedRow.MaxReferenceVideos
+			merged.MaxReferenceAudios = seedRow.MaxReferenceAudios
+			merged.SupportsAutoDuration = seedRow.SupportsAutoDuration
+			merged.SupportsFirstFrame = seedRow.SupportsFirstFrame
+			merged.SupportsLastFrame = seedRow.SupportsLastFrame
+			merged.SupportsAudio = seedRow.SupportsAudio
+			merged.RequestContract = seedRow.RequestContract
+			merged.BillingBasis = seedRow.BillingBasis
+			merged.ReferenceVideoBilling = seedRow.ReferenceVideoBilling
+			merged.Verification = mergeModelCallCapabilityVerification(existing.Verification, seedRow.Verification)
+			if merged.BillingNote == "" {
+				merged.BillingNote = seedRow.BillingNote
+			}
+			if merged.InternalVendor == "" {
+				merged.InternalVendor = seedRow.InternalVendor
+			}
+			if merged.InternalCost == "" {
+				merged.InternalCost = seedRow.InternalCost
+			}
+			if merged.InternalNote == "" {
+				merged.InternalNote = seedRow.InternalNote
+			}
+			if merged.Source == "" {
+				merged.Source = seedRow.Source
+			}
+			merged.UpdatedAt = now
+			if err := tx.Save(&merged).Error; err != nil {
+				return err
+			}
+			updated++
+		}
+		if len(toInsert) > 0 {
+			if err := tx.CreateInBatches(&toInsert, 50).Error; err != nil {
+				return err
+			}
+			created = len(toInsert)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+	return created, updated, nil
+}
+
 type modelCallCapabilitySeedDocument struct {
 	Items []ModelCallCapability `json:"items"`
 }

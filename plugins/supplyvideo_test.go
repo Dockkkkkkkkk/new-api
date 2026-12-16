@@ -159,6 +159,7 @@ var supplyVideoPaiSecondModels = []string{
 	"wan3-720p-second-1",
 	"wan3-720p-second-2",
 	"wan3-1080p-second",
+	"magi2-1080p-second-1",
 	"seedance2-720p-second-3",
 	"seedance2-fast-480p-second-3",
 	"seedance2-fast-720p-second-3",
@@ -267,7 +268,7 @@ func TestSupplyVideoManifestAndUsageProfiles(t *testing.T) {
 	models = append(models, supplyVideoVideoLineCallModels...)
 	models = append(models, supplyVideoDisplayModels...)
 	assert.Equal(t, models, plugin.Meta.Models)
-	assert.Equal(t, "1.5.3", plugin.Meta.Version)
+	assert.Equal(t, "1.5.4", plugin.Meta.Version)
 	assert.True(t, plugin.Meta.SupportsUpstream(jsplugin.UpstreamKindNewAPI))
 	assert.Equal(t, []string{"vendor", "new_api"}, plugin.Meta.Upstreams)
 	assert.ElementsMatch(t, []string{"cdn.paisio.online", "files.toapis.xyz", "ark-acg-cn-beijing.tos-cn-beijing.volces.com", "gateway.megarichglobal.com"}, plugin.Meta.AllowedHosts)
@@ -1252,5 +1253,40 @@ func TestSupplyVideoDriverResponsesAndArtifacts(t *testing.T) {
 		headers := content["headers"].(map[string]any)
 		assert.NotEmpty(t, headers["User-Agent"])
 		assert.NotContains(t, headers, "Authorization")
+	})
+
+	t.Run("cancelled and expired upstream statuses map to terminal FAILURE", func(t *testing.T) {
+		for _, rawStatus := range []string{"cancelled", "canceled", "expired", "timed_out", "timeout"} {
+			parsed := supplyVideoCall(t, plugin, "parseTaskResult", map[string]any{}, map[string]any{
+				"status": rawStatus,
+			})
+			assert.Equal(t, "FAILURE", parsed["status"], rawStatus)
+			assert.Contains(t, parsed["reason"], rawStatus)
+		}
+	})
+
+	t.Run("Magi 2 1080P extracts per-second usage facts while Max Plan remains per-call", func(t *testing.T) {
+		submitFacts := supplyVideoCall(t, plugin, "extractUsage", map[string]any{
+			"model":         "Magi 2 1080P",
+			"upstreamModel": "Magi 2 1080P",
+			"requestBody":   map[string]any{"model": "Magi 2 1080P", "prompt": "cinematic neon city", "seconds": 6},
+		})
+		assert.Equal(t, float64(6), submitFacts["seconds"])
+		assert.Equal(t, float64(6), submitFacts["output_seconds"])
+
+		maxPlanSubmitFacts := supplyVideoCall(t, plugin, "extractUsage", map[string]any{
+			"model":         "Magi 2 1080P（Max Plan）",
+			"upstreamModel": "Magi 2 1080P（Max Plan）",
+			"requestBody":   map[string]any{"model": "Magi 2 1080P（Max Plan）", "prompt": "cinematic neon city", "seconds": 6},
+		})
+		assert.Equal(t, map[string]any{"has_reference_video": false}, maxPlanSubmitFacts)
+
+		completeFacts := supplyVideoCall(t, plugin, "extractUsageOnComplete",
+			map[string]any{"model": "Magi 2 1080P", "upstreamModel": "Magi 2 1080P"},
+			map[string]any{"status": "SUCCESS"},
+			map[string]any{"status": "completed", "usage": map[string]any{"seconds": 6, "reference_seconds": 0}},
+		)
+		assert.Equal(t, float64(6), completeFacts["seconds"])
+		assert.Equal(t, float64(6), completeFacts["output_seconds"])
 	})
 }

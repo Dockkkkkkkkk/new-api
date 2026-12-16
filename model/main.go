@@ -390,13 +390,17 @@ func migrateDB() error {
 	if err != nil {
 		return err
 	}
-	// First boot installs the compiled media-capability seed. Later boots keep
-	// operator edits untouched; POST /api/harness/model-capabilities/seed is the
-	// explicit re-import path.
+	// First boot installs the compiled media-capability seed. Later boots reconcile
+	// newly added seed models and structural seed updates without overwriting
+	// operator-edited rows or verified evidence.
 	if created, seedErr := SeedModelCallCapabilitiesIfEmpty(); seedErr != nil {
 		common.SysError(common.LogText("failed to seed model call capabilities: %s", seedErr.Error()))
 	} else if created > 0 {
 		common.SysLog(common.LogText("seeded %d model call capabilities", created))
+	} else if syncCreated, syncUpdated, syncErr := SyncModelCallCapabilitiesFromSeed(); syncErr != nil {
+		common.SysError(common.LogText("failed to sync model call capabilities from seed: %s", syncErr.Error()))
+	} else if syncCreated > 0 || syncUpdated > 0 {
+		common.SysLog(common.LogText("synced model call capabilities from seed: created=%d updated=%d", syncCreated, syncUpdated))
 	}
 	if err := InitializeUserAuthVersions(); err != nil {
 		return err

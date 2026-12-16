@@ -297,6 +297,7 @@ const PAI_MODELS = {
   "seedance2.5-480p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 30 },
   "seedance2.5-720p-once-2": { kind: "call", minSeconds: 5, maxSeconds: 30 },
   "magi2-1080p-once-1": { kind: "call", minSeconds: 5, maxSeconds: 30 },
+  "magi2-1080p-second-1": { kind: "second", minSeconds: 5, maxSeconds: 30 },
   "seedance2-720p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
   "seedance2-fast-480p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
   "seedance2-fast-720p-second-3": { kind: "second", minSeconds: 5, maxSeconds: 15 },
@@ -541,7 +542,7 @@ const DISPLAY_MODEL_TARGETS = {
   "HappyHorse 1.1 1080P": "happyhorse1.1-1080p-second",
   "HappyHorse 1.1 Edit 720P": "happyhorse1.1-720p-edit-second",
   "Grok Video 1.5 720P": "grok-video1.5-720p-second",
-  "Magi 2 1080P": "magi2-1080p-once-1",
+  "Magi 2 1080P": "magi2-1080p-second-1",
   "Magi 2 1080P（Max Plan）": "magi2-1080p-once-1",
 };
 
@@ -559,7 +560,7 @@ export const meta = {
     en: "Seedance, video-line and Nano Banana generation through a supplier gateway",
     zh: "通过供应商网关生成 Seedance、视频线路和 Nano Banana 内容",
   },
-  version: "1.5.3",
+  version: "1.5.4",
   author: { name: "QuantumNous" },
   models: Object.keys(MODEL_RESOLUTIONS).concat(
     Object.keys(SECOND_MODELS),
@@ -1152,6 +1153,11 @@ function statusResult(body) {
     in_progress: "IN_PROGRESS",
     completed: "SUCCESS",
     failed: "FAILURE",
+    cancelled: "FAILURE",
+    canceled: "FAILURE",
+    expired: "FAILURE",
+    timed_out: "FAILURE",
+    timeout: "FAILURE",
   };
   return { data: data, status: statuses[status] || "UNKNOWN", rawStatus: status };
 }
@@ -1379,7 +1385,11 @@ export function parseTaskResult(_ctx, body) {
   }
   if (parsed.status === "FAILURE") {
     const error = parsed.data && parsed.data.error;
-    result.reason = error && typeof error.message === "string" ? error.message : "video generation failed";
+    const fallbackReason =
+      parsed.rawStatus && parsed.rawStatus !== "failed"
+        ? "video generation " + parsed.rawStatus
+        : "video generation failed";
+    result.reason = error && typeof error.message === "string" && error.message ? error.message : fallbackReason;
     return result;
   }
   const progress = parsed.data && parsed.data.progress;
