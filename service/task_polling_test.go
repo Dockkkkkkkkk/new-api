@@ -1024,9 +1024,7 @@ func TestUpdateVideoSingleTaskPollClassification(t *testing.T) {
 			require.NoError(t, model.DB.Create(task).Error)
 
 			adaptor := &scriptedPollingAdaptor{statusCode: testCase.statusCode, fetchErr: testCase.fetchErr, parse: testCase.parse, parseErr: testCase.parseErr}
-			require.NoError(t, updateVideoSingleTask(context.Background(), adaptor, ch, task.GetUpstreamTaskID(), map[string]*model.Task{
-				task.GetUpstreamTaskID(): task,
-			}))
+			require.NoError(t, updateVideoSingleTask(context.Background(), adaptor, ch, task))
 
 			var persisted model.Task
 			require.NoError(t, model.DB.First(&persisted, task.ID).Error)
@@ -1086,6 +1084,24 @@ func TestUpdateBatchTasksPollClassification(t *testing.T) {
 			wantStatus:   model.TaskStatusInProgress,
 			wantFailures: 1,
 		},
+		{
+			name:         "progress notes do not cause failure or refund",
+			statusCode:   http.StatusOK,
+			resultStatus: model.TaskStatusInProgress,
+			wantStatus:   model.TaskStatusInProgress,
+		},
+		{
+			name:         "success with an informational reason is still success",
+			statusCode:   http.StatusOK,
+			resultStatus: model.TaskStatusSuccess,
+			wantStatus:   model.TaskStatusSuccess,
+		},
+		{
+			name:         "missing item counts as an unrecognized poll",
+			statusCode:   http.StatusOK,
+			wantStatus:   model.TaskStatusInProgress,
+			wantFailures: 1,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -1119,6 +1135,12 @@ func TestUpdateBatchTasksPollClassification(t *testing.T) {
 			assert.Equal(t, testCase.wantFailures, persisted.PrivateData.PollFailures)
 			if testCase.wantReason != "" {
 				assert.Equal(t, testCase.wantReason, persisted.FailReason)
+			}
+			if persisted.Status == model.TaskStatusSuccess || persisted.Status == model.TaskStatusFailure {
+				assert.Positive(t, persisted.FinishTime)
+				assert.Equal(t, "100%", persisted.Progress)
+			} else {
+				assert.Empty(t, persisted.FailReason)
 			}
 			if testCase.wantRefund {
 				assert.Equal(t, initialQuota+preConsumed, getUserQuota(t, userID))

@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -412,43 +413,74 @@ func TaskGetAllTasks(startIdx int, num int, queryParams SyncTaskQueryParams) []*
 }
 
 func GetTimedOutUnfinishedTasks(cutoffUnix int64, limit int) []*Task {
+	tasks, _ := GetTimedOutUnfinishedTasksWithError(cutoffUnix, limit)
+	return tasks
+}
+
+func GetTimedOutUnfinishedTasksWithError(cutoffUnix int64, limit int) ([]*Task, error) {
+	if DB == nil {
+		return nil, errors.New("task database is not initialized")
+	}
 	var tasks []*Task
-	err := DB.Where("progress != ?", "100%").
-		Where("status NOT IN ?", []string{TaskStatusFailure, TaskStatusSuccess}).
+	err := DB.Where("status NOT IN ?", []string{TaskStatusFailure, TaskStatusSuccess}).
 		Where("submit_time < ?", cutoffUnix).
 		Order("submit_time").
 		Limit(limit).
 		Find(&tasks).Error
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return tasks
+	return tasks, nil
 }
 
 func GetAllUnFinishSyncTasks(limit int) []*Task {
-	var tasks []*Task
-	var err error
-	// get all tasks progress is not 100%
-	err = DB.Where("progress != ?", "100%").Where("status != ?", TaskStatusFailure).Where("status != ?", TaskStatusSuccess).Limit(limit).Order("id").Find(&tasks).Error
-	if err != nil {
-		return nil
-	}
+	tasks, _ := GetAllUnFinishSyncTasksWithError(limit)
 	return tasks
+}
+
+func GetAllUnFinishSyncTasksWithError(limit int) ([]*Task, error) {
+	if DB == nil {
+		return nil, errors.New("task database is not initialized")
+	}
+	var tasks []*Task
+	// A provider may report 100% before a terminal result arrives. Prefer
+	// older observations so recently failed rows do not monopolize the page.
+	err := DB.Where("status NOT IN ?", []string{TaskStatusFailure, TaskStatusSuccess}).
+		Order("updated_at, id").Limit(limit).Find(&tasks).Error
+	if err != nil {
+		return nil, err
+	}
+	return tasks, nil
 }
 
 // HasUnfinishedSyncTasks reports whether at least one async (Suno/video) task is
 // still in progress. It is a cheap existence check (LIMIT 1) used to decide
 // whether the async_task_poll system task needs to run; when no task is pending
-// the scheduler skips creating a row entirely.
+// the scheduler skips creating a row entirely. When the query itself fails,
+// return true so the poller runs and records the failure rather than masking a
+// database outage as an idle queue.
 func HasUnfinishedSyncTasks() bool {
+	has, err := HasUnfinishedSyncTasksWithError()
+	if err != nil {
+		common.SysLog(common.LogText("HasUnfinishedSyncTasks query error: %v", err))
+		return true
+	}
+	return has
+}
+
+func HasUnfinishedSyncTasksWithError() (bool, error) {
+	if DB == nil {
+		return false, errors.New("task database is not initialized")
+	}
 	var id int64
 	err := DB.Model(&Task{}).
-		Where("progress != ?", "100%").
-		Where("status != ?", TaskStatusFailure).
-		Where("status != ?", TaskStatusSuccess).
+		Where("status NOT IN ?", []string{TaskStatusFailure, TaskStatusSuccess}).
 		Limit(1).
 		Pluck("id", &id).Error
-	return err == nil && id != 0
+	if err != nil {
+		return false, err
+	}
+	return id != 0, nil
 }
 
 func GetByOnlyTaskId(taskId string) (*Task, bool, error) {

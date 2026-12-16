@@ -80,7 +80,7 @@ func TestRealtimeFetchAppliesChannelHeaderOverrides(t *testing.T) {
 		},
 	}
 
-	tryRealtimeFetch(task, true)
+	tryRealtimeFetch(t.Context(), task, true)
 
 	require.Len(t, requests, 1)
 	request := <-requests
@@ -109,7 +109,12 @@ func TestRealtimeFetchRefundsTaskItFindsFailed(t *testing.T) {
 		common.RedisEnabled = previousRedis
 	})
 	service.InitHttpClient()
+	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) > 1 {
+			_, _ = w.Write([]byte(`{"name":"operations/task-1","done":false}`))
+			return
+		}
 		_, _ = w.Write([]byte(`{"name":"operations/task-1","done":true,"error":{"code":3,"message":"blocked by safety"}}`))
 	}))
 	t.Cleanup(server.Close)
@@ -126,7 +131,9 @@ func TestRealtimeFetchRefundsTaskItFindsFailed(t *testing.T) {
 	}
 	require.NoError(t, database.Create(task).Error)
 
-	tryRealtimeFetch(task, true)
+	tryRealtimeFetch(t.Context(), task, true)
+	tryRealtimeFetch(t.Context(), task, true)
+	assert.EqualValues(t, 1, calls.Load(), "reuse the first result and skip completed tasks")
 
 	var stored model.Task
 	require.NoError(t, database.First(&stored, task.ID).Error)

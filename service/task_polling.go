@@ -21,7 +21,6 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/bytedance/gopkg/util/gopool"
-	"github.com/samber/lo"
 	"github.com/shopspring/decimal"
 )
 
@@ -43,6 +42,7 @@ type BatchTaskPollingAdaptor interface {
 }
 
 const (
+	pollClassChannel      = "channel_unavailable"
 	pollClassOK           = "ok"
 	pollClassOtherClient  = "other_client"
 	pollClassNotFound     = "not_found"
@@ -69,91 +69,83 @@ var GetTaskAdaptorFunc func(platform constant.TaskPlatform) TaskPollingAdaptor
 // sweepTimedOutTasks 在主轮询之前独立清理超时任务。
 // 每次最多处理 100 条，剩余的下个周期继续处理。
 // 使用 per-task CAS (UpdateWithStatus) 防止覆盖被正常轮询已推进的任务。
-func sweepTimedOutTasks(ctx context.Context) {
+func sweepTimedOutTasks(ctx context.Context) error {
 	if constant.TaskTimeoutMinutes <= 0 {
-		return
+		return nil
 	}
 	cutoff := time.Now().Unix() - int64(constant.TaskTimeoutMinutes)*60
-	tasks := model.GetTimedOutUnfinishedTasks(cutoff, 100)
+	tasks, err := model.GetTimedOutUnfinishedTasksWithError(cutoff, 100)
+	if err != nil {
+		logger.LogError(ctx, common.LogText("sweepTimedOutTasks query error: %v", err))
+		return err
+	}
 	if len(tasks) == 0 {
-		return
+		return nil
 	}
 
-	reason := "Task timed out"
-	legacyReason := "Task timed out (a task left by the old system is not refunded; contact the administrator)"
-	now := time.Now().Unix()
 	timedOutCount := 0
-
 	for _, task := range tasks {
-		isLegacy := task.SubmitTime > 0 && task.SubmitTime < model.TaskRefundLegacyCutoff
-
-		oldStatus := task.Status
-		task.Status = model.TaskStatusFailure
-		task.Progress = "100%"
-		task.FinishTime = now
-		if isLegacy {
-			task.FailReason = legacyReason
-			// 旧系统任务明确不退款，随终态 CAS 一并清掉 quota，
-			// 避免留下可再次退款的计费状态。
-			task.Quota = 0
-		} else {
-			task.FailReason = reason
+		if ctx.Err() != nil {
+			break
 		}
-
-		won, err := task.UpdateWithStatus(oldStatus)
+		won, err := failLocalPoll(ctx, task, *task, "Task timed out")
 		if err != nil {
 			logger.LogError(ctx, common.LogText("sweepTimedOutTasks CAS update error for task %s: %v", task.TaskID, err))
-			continue
-		}
-		if !won {
-			logger.LogInfo(ctx, common.LogText("sweepTimedOutTasks: task %s already transitioned, skip", task.TaskID))
-			continue
-		}
-		timedOutCount++
-		if isLegacy {
-			// Legacy tasks predate the settlement ledger and are failed without a
-			// refund; they have no row to close and must not get one created.
-			continue
-		}
-		if task.Quota != 0 {
-			RefundTaskQuota(ctx, task, reason)
-		} else {
-			// A zero-quota task returns early from RefundTaskQuota; close the
-			// ledger here so the row cannot stay pending after the terminal state.
-			recordTaskHarnessSettlement(task, model.HarnessSettlementStatusRefunded, 0)
+		} else if won {
+			timedOutCount++
 		}
 	}
 
 	if timedOutCount > 0 {
 		logger.LogInfo(ctx, common.LogText("sweepTimedOutTasks: timed out %d tasks", timedOutCount))
 	}
+	return nil
 }
 
 // TaskPollSummary is the result recorded on an async_task_poll system task row,
 // summarizing one polling pass.
 type TaskPollSummary struct {
-	UnfinishedTasks  int `json:"unfinished_tasks"`
-	PlatformsScanned int `json:"platforms_scanned"`
-	NullTasksFailed  int `json:"null_tasks_failed"`
+	UnfinishedTasks  int    `json:"unfinished_tasks"`
+	PlatformsScanned int    `json:"platforms_scanned"`
+	NullTasksFailed  int    `json:"null_tasks_failed"`
+	ChannelErrors    int    `json:"channel_errors,omitempty"`
+	QueryError       string `json:"query_error,omitempty"`
 }
 
 // RunTaskPollingOnce performs one async-task (Suno/video) polling pass
-// synchronously. It honors ctx cancellation (the system-task runner cancels it
-// when the lease is lost) and, when report is non-nil, reports progress as
-// (processedPlatforms, totalPlatforms). It returns immediately if the task
-// adaptor factory has not been wired yet, to avoid a nil call during startup.
+// synchronously.
 func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) TaskPollSummary {
+	summary, _ := RunTaskPollingOnceWithError(ctx, report)
+	return summary
+}
+
+// RunTaskPollingOnceWithError performs one async-task (Suno/video) polling pass
+// synchronously and returns database query failures so the scheduler does not
+// mark broken passes as succeeded.
+func RunTaskPollingOnceWithError(ctx context.Context, report func(processed, total int)) (TaskPollSummary, error) {
 	summary := TaskPollSummary{}
 	if GetTaskAdaptorFunc == nil {
-		return summary
+		return summary, nil
 	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
 
+	if ctx.Err() != nil {
+		return summary, ctx.Err()
+	}
 	common.SysLog(common.LogText("task progress polling started"))
-	sweepTimedOutTasks(ctx)
-	allTasks := model.GetAllUnFinishSyncTasks(constant.TaskQueryLimit)
+	sweepErr := sweepTimedOutTasks(ctx)
+	allTasks, queryErr := model.GetAllUnFinishSyncTasksWithError(constant.TaskQueryLimit)
+	if queryErr != nil {
+		summary.QueryError = queryErr.Error()
+		recordTaskPollerHealth(queryErr)
+		logger.LogError(ctx, common.LogText("GetAllUnFinishSyncTasks error: %v", queryErr))
+		return summary, queryErr
+	}
+	if sweepErr != nil && summary.QueryError == "" {
+		summary.QueryError = sweepErr.Error()
+	}
 	summary.UnfinishedTasks = len(allTasks)
 	platformTask := make(map[constant.TaskPlatform][]*model.Task)
 	for _, t := range allTasks {
@@ -176,61 +168,67 @@ func RunTaskPollingOnce(ctx context.Context, report func(processed, total int)) 
 		summary.PlatformsScanned++
 		taskChannelM := make(map[int][]string)
 		taskM := make(map[string]*model.Task)
-		nullTaskIds := make([]int64, 0)
 		for _, task := range tasks {
-			upstreamID := task.GetUpstreamTaskID()
-			if upstreamID == "" {
-				// 统计失败的未完成任务
-				nullTaskIds = append(nullTaskIds, task.ID)
+			if ctx.Err() != nil {
+				break
+			}
+			if strings.TrimSpace(task.GetUpstreamTaskID()) == "" {
+				won, err := failLocalPoll(ctx, task, *task, "Missing upstream task identifier")
+				if err != nil {
+					logger.LogError(ctx, common.LogText("missing task id: CAS failed for row %d: %v", task.ID, err))
+				} else if won {
+					summary.NullTasksFailed++
+				}
 				continue
 			}
-			taskM[upstreamID] = task
-			taskChannelM[task.ChannelId] = append(taskChannelM[task.ChannelId], upstreamID)
-		}
-		if len(nullTaskIds) > 0 {
-			summary.NullTasksFailed += len(nullTaskIds)
-			err := model.TaskBulkUpdateByID(nullTaskIds, map[string]any{
-				"status":   "FAILURE",
-				"progress": "100%",
-			})
-			if err != nil {
-				logger.LogError(ctx, common.LogText("Fix null task_id task error: %v", err))
-			} else {
-				logger.LogInfo(ctx, common.LogText("Fix null task_id task success: %v", nullTaskIds))
-			}
+			// Provider IDs need not be unique across channels. The local key
+			// never leaves the dispatcher: adaptors receive the original task.
+			key := fmt.Sprint(task.ID)
+			taskM[key] = task
+			taskChannelM[task.ChannelId] = append(taskChannelM[task.ChannelId], key)
 		}
 		if len(taskChannelM) == 0 {
 			continue
 		}
 
-		DispatchPlatformUpdate(ctx, platform, taskChannelM, taskM)
+		if err := DispatchPlatformUpdateWithError(ctx, platform, taskChannelM, taskM); err != nil {
+			summary.ChannelErrors++
+		}
 	}
 	if report != nil && ctx.Err() == nil {
 		report(totalPlatforms, totalPlatforms)
 	}
+	recordTaskPollerHealth(sweepErr)
 	common.SysLog(common.LogText("task progress polling finished"))
-	return summary
+	return summary, sweepErr
 }
 
 // DispatchPlatformUpdate 按平台分发轮询更新
 func DispatchPlatformUpdate(ctx context.Context, platform constant.TaskPlatform, taskChannelM map[int][]string, taskM map[string]*model.Task) {
+	_ = DispatchPlatformUpdateWithError(ctx, platform, taskChannelM, taskM)
+}
+
+func DispatchPlatformUpdateWithError(ctx context.Context, platform constant.TaskPlatform, taskChannelM map[int][]string, taskM map[string]*model.Task) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	if platform == constant.TaskPlatformMidjourney {
 		// MJ 轮询由其自身处理，这里预留入口
-		return
+		return nil
 	}
 	adaptor := GetTaskAdaptorFunc(platform)
 	if batchAdaptor, ok := adaptor.(BatchTaskPollingAdaptor); ok && batchAdaptor.FetchMode() == "batch" {
 		if err := UpdateBatchTasks(ctx, batchAdaptor, taskChannelM, taskM); err != nil {
 			common.SysLog(common.LogText("UpdateBatchTasks fail: %s", err))
+			return err
 		}
-		return
+		return nil
 	}
 	if err := UpdateVideoTasks(ctx, platform, taskChannelM, taskM); err != nil {
 		common.SysLog(common.LogText("UpdateVideoTasks fail: %s", err))
+		return err
 	}
+	return nil
 }
 
 func UpdateBatchTasks(ctx context.Context, adaptor BatchTaskPollingAdaptor, taskChannelM map[int][]string, taskM map[string]*model.Task) error {
@@ -254,36 +252,18 @@ func updateBatchTasks(ctx context.Context, adaptor BatchTaskPollingAdaptor, chan
 	if len(taskIds) == 0 {
 		return nil
 	}
+	tasks := channelPollTasks(channelId, taskIds, taskM)
+	if len(tasks) == 0 {
+		return nil
+	}
 	ch, err := model.CacheGetChannel(channelId)
-	if err != nil {
-		common.SysLog(common.LogText("CacheGetChannel: %v", err))
-		// Collect DB primary key IDs for bulk update (taskIds are upstream IDs, not task_id column values)
-		var failedIDs []int64
-		for _, upstreamID := range taskIds {
-			if t, ok := taskM[upstreamID]; ok {
-				failedIDs = append(failedIDs, t.ID)
-			}
-		}
-		err = model.TaskBulkUpdateByID(failedIDs, map[string]any{
-			"fail_reason": "Failed to get the channel information. Please contact the administrator",
-			"status":      "FAILURE",
-			"progress":    "100%",
-		})
-		if err != nil {
-			common.SysLog(common.LogText("UpdateSunoTask error: %v", err))
-		}
-		return err
+	if err != nil || ch == nil {
+		return recordPollFailureForTasks(ctx, tasks, pollClassChannel, 0)
 	}
 	proxy := ch.GetSetting().Proxy
 	baseURL := ch.GetBaseURL()
 	if baseURL == "" {
 		baseURL = constant.GetChannelBaseURL(ch.Type)
-	}
-	tasks := make([]*model.Task, 0, len(taskIds))
-	for _, upstreamID := range taskIds {
-		if task := taskM[upstreamID]; task != nil {
-			tasks = append(tasks, task)
-		}
 	}
 	// The channel type tells plugin adaptors whether the upstream is another
 	// New API gateway, the same signal submission derives from the request.
@@ -298,108 +278,70 @@ func updateBatchTasks(ctx context.Context, adaptor BatchTaskPollingAdaptor, chan
 	info.ApiKey = ch.Key
 	adaptor.Init(info)
 	resp, err := adaptor.FetchBatchTasks(baseURL, ch.Key, tasks, proxy)
-	if err != nil {
-		common.SysLog(common.LogText("Get Task Do req error: %v", err))
-		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassTransport, 0, err.Error())
+	if err != nil || resp == nil || resp.Body == nil {
+		return recordPollFailureForTasks(ctx, tasks, pollClassTransport, 0)
 	}
 	defer resp.Body.Close()
-	responseBody, err := io.ReadAll(resp.Body)
+	httpClass := classifyPollHTTP(resp.StatusCode)
+	if httpClass != pollClassOK && httpClass != pollClassOtherClient {
+		return recordPollFailureForTasks(ctx, tasks, httpClass, resp.StatusCode)
+	}
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		common.SysLog(common.LogText("Get Suno Task parse body error: %v", err))
-		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassTransport, resp.StatusCode, err.Error())
+		return recordPollFailureForTasks(ctx, tasks, pollClassTransport, resp.StatusCode)
 	}
-	switch classifyPollHTTP(resp.StatusCode) {
-	case pollClassNotFound:
-		for _, task := range tasks {
-			if task != nil {
-				logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, pollClassNotFound, task.PrivateData.PollFailures, resp.StatusCode, unrecognizedPollDetail("", responseBody)))
-			}
-		}
-		return failTasksFromPoll(ctx, adaptor, tasks, "Upstream task not found")
-	case pollClassAuth:
-		logger.LogWarn(ctx, common.LogText("task poll auth failure channel_id=%d http=%d", channelId, resp.StatusCode))
-		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassAuth, resp.StatusCode, "")
-	case pollClassTransient:
-		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassTransient, resp.StatusCode, "")
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
-	responseItems, err := adaptor.ParseBatchResult(tasks, resp, responseBody)
+	items, err := adaptor.ParseBatchResult(tasks, resp, body)
 	if err != nil {
-		return recordPollFailureForTasks(ctx, adaptor, tasks, pollClassHookError, resp.StatusCode, err.Error())
+		return recordPollFailureForTasks(ctx, tasks, pollClassHookError, resp.StatusCode)
 	}
-	for upstreamID, responseItem := range responseItems {
+	// Always visit the requested rows. A missing item is one failed poll, and
+	// extra provider IDs must never mutate unrelated tasks from another batch.
+	var firstErr error
+	for _, task := range tasks {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		task := taskM[upstreamID]
-		if task == nil {
-			logger.LogWarn(ctx, common.LogText("Batch task response ignored: unknown task_id=%s", upstreamID))
-			continue
+		item := items[task.GetUpstreamTaskID()]
+		if item == nil || !acceptPollStatus(&item.TaskInfo, httpClass) {
+			err = recordPollFailure(ctx, task, pollClassUnrecognized, resp.StatusCode)
+		} else {
+			err = applyBatchPoll(ctx, adaptor, task, item)
 		}
-		snap := task.Snapshot()
-		httpClass := classifyPollHTTP(resp.StatusCode)
-		parsedStatus := model.TaskStatus(responseItem.TaskInfo.Status)
-		if parsedStatus == model.TaskStatusUnknown || parsedStatus == "" || !knownPollStatus(parsedStatus) {
-			if err := recordPollFailure(ctx, adaptor, task, snap.Status, pollClassUnrecognized, resp.StatusCode, responseItem.TaskInfo.Reason); err != nil {
-				common.SysLog(common.LogText("UpdateSunoTask task error: %s", err.Error()))
-			}
-			continue
-		}
-		if httpClass == pollClassOtherClient && isNonTerminalPollStatus(parsedStatus) {
-			if err := recordPollFailure(ctx, adaptor, task, snap.Status, pollClassUnrecognized, resp.StatusCode, responseItem.TaskInfo.Reason); err != nil {
-				common.SysLog(common.LogText("UpdateSunoTask task error: %s", err.Error()))
-			}
-			continue
-		}
-		if isNonTerminalPollStatus(parsedStatus) {
-			task.PrivateData.PollFailures = 0
-		}
-		if len(responseItem.TaskInfo.PluginState) > 0 {
-			task.PrivateData.PluginState = responseItem.TaskInfo.PluginState
-		}
-		task.Status = lo.If(parsedStatus != "", parsedStatus).Else(task.Status)
-		task.FailReason = lo.If(responseItem.TaskInfo.Reason != "", responseItem.TaskInfo.Reason).Else(task.FailReason)
-		task.SubmitTime = lo.If(responseItem.SubmitTime != 0, responseItem.SubmitTime).Else(task.SubmitTime)
-		task.StartTime = lo.If(responseItem.StartTime != 0, responseItem.StartTime).Else(task.StartTime)
-		task.FinishTime = lo.If(responseItem.FinishTime != 0, responseItem.FinishTime).Else(task.FinishTime)
-		if responseItem.TaskInfo.Progress != "" {
-			task.Progress = responseItem.TaskInfo.Progress
-		}
-		if responseItem.TaskInfo.Reason != "" || task.Status == model.TaskStatusFailure {
-			logger.LogInfo(ctx, common.LogText("%s failed: %s", task.TaskID, task.FailReason))
-			task.Status = model.TaskStatusFailure
-			task.Progress = "100%"
-		}
-		if responseItem.TaskInfo.Status == model.TaskStatusSuccess {
-			task.Progress = "100%"
-		}
-		if responseItem.Data != nil {
-			task.SetData(responseItem.Data)
-		} else if task.Status == model.TaskStatusSuccess || task.Status == model.TaskStatusFailure {
-			logger.LogWarn(ctx, common.LogText(
-				"Batch task %s reached terminal status without data; preserving existing task data",
-				task.TaskID,
-			))
-		}
-		if responseItem.TaskInfo.Url != "" {
-			task.PrivateData.ResultURL = responseItem.TaskInfo.Url
-		}
-
-		isDone := task.Status == model.TaskStatusSuccess || task.Status == model.TaskStatusFailure
-		terminalTransition := isDone && snap.Status != task.Status
-		won, updateErr := task.UpdateWithStatus(snap.Status)
-		if updateErr != nil {
-			common.SysLog(common.LogText("UpdateSunoTask task error: %s", updateErr.Error()))
-			continue
-		}
-		if !won {
-			logger.LogWarn(ctx, common.LogText("Batch task %s already transitioned by another process, skip billing", task.TaskID))
-			continue
-		}
-		if terminalTransition {
-			finalizeTerminalTask(ctx, adaptor, task, &responseItem.TaskInfo)
+		if err != nil && firstErr == nil {
+			firstErr = err
 		}
 	}
-	return nil
+	return firstErr
+}
+
+func applyBatchPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, item *BatchTaskResult) error {
+	next := *task
+	if item.SubmitTime != 0 && next.SubmitTime == 0 {
+		next.SubmitTime = item.SubmitTime
+	}
+	if item.StartTime != 0 {
+		next.StartTime = item.StartTime
+	}
+	if item.FinishTime != 0 && terminalPollStatus(model.TaskStatus(item.TaskInfo.Status)) {
+		next.FinishTime = item.FinishTime
+	}
+	applyPollState(&next, &item.TaskInfo)
+	if item.Data != nil {
+		next.SetData(item.Data)
+	} else if terminalPollStatus(next.Status) {
+		logger.LogWarn(ctx, common.LogText("Batch task %s reached terminal status without data; preserving existing task data", task.TaskID))
+	}
+	if item.TaskInfo.Url != "" {
+		next.PrivateData.ResultURL = item.TaskInfo.Url
+	}
+	won, err := persistPoll(ctx, task, &next)
+	if won && terminalPollStatus(task.Status) {
+		finalizeTerminalTask(ctx, adaptor, task, &item.TaskInfo)
+	}
+	return err
 }
 
 // UpdateVideoTasks 按渠道更新所有视频任务
@@ -441,28 +383,17 @@ func updateVideoTasks(ctx context.Context, platform constant.TaskPlatform, chann
 	if len(taskIds) == 0 {
 		return nil
 	}
+	tasks := channelPollTasks(channelId, taskIds, taskM)
+	if len(tasks) == 0 {
+		return nil
+	}
 	cacheGetChannel, err := model.CacheGetChannel(channelId)
-	if err != nil {
-		// Collect DB primary key IDs for bulk update (taskIds are upstream IDs, not task_id column values)
-		var failedIDs []int64
-		for _, upstreamID := range taskIds {
-			if t, ok := taskM[upstreamID]; ok {
-				failedIDs = append(failedIDs, t.ID)
-			}
-		}
-		errUpdate := model.TaskBulkUpdateByID(failedIDs, map[string]any{
-			"fail_reason": "Failed to get the channel information. Please contact the administrator",
-			"status":      "FAILURE",
-			"progress":    "100%",
-		})
-		if errUpdate != nil {
-			common.SysLog(common.LogText("UpdateVideoTask error: %v", errUpdate))
-		}
-		return fmt.Errorf("CacheGetChannel failed: %w", err)
+	if err != nil || cacheGetChannel == nil {
+		return recordPollFailureForTasks(ctx, tasks, pollClassChannel, 0)
 	}
 	adaptor := GetTaskAdaptorFunc(platform)
 	if adaptor == nil {
-		return fmt.Errorf("video adaptor not found")
+		return recordPollFailureForTasks(ctx, tasks, pollClassHookError, 0)
 	}
 	info := &relaycommon.RelayInfo{}
 	info.ChannelMeta = &relaycommon.ChannelMeta{
@@ -475,14 +406,14 @@ func updateVideoTasks(ctx context.Context, platform constant.TaskPlatform, chann
 	info.ApiKey = cacheGetChannel.Key
 	adaptor.Init(info)
 	disablePollingSleep := cacheGetChannel.GetOtherSettings().DisableTaskPollingSleep
-	for i, taskId := range taskIds {
+	for i, task := range tasks {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if err := updateVideoSingleTask(ctx, adaptor, cacheGetChannel, taskId, taskM); err != nil {
-			logger.LogError(ctx, common.LogText("Failed to update video task %s: %s", taskId, err.Error()))
+		if err := PollVideoTask(ctx, adaptor, cacheGetChannel, task); err != nil {
+			logger.LogError(ctx, common.LogText("Failed to update video task %s: %s", task.TaskID, err.Error()))
 		}
-		if disablePollingSleep || i == len(taskIds)-1 {
+		if disablePollingSleep || i == len(tasks)-1 {
 			continue
 		}
 
@@ -496,155 +427,76 @@ func updateVideoTasks(ctx context.Context, platform constant.TaskPlatform, chann
 	return nil
 }
 
-func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *model.Channel, taskId string, taskM map[string]*model.Task) error {
+// PollVideoTask shares one fetch, state transition and settlement path between
+// the scheduler and realtime observers. The caller initializes the adaptor.
+func PollVideoTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *model.Channel, task *model.Task) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	baseURL := constant.GetChannelBaseURL(ch.Type)
-	if ch.GetBaseURL() != "" {
-		baseURL = ch.GetBaseURL()
+	if !pollDue(task, time.Now().Unix()) {
+		return nil
 	}
-	proxy := ch.GetSetting().Proxy
+	return updateVideoSingleTask(ctx, adaptor, ch, task)
+}
 
-	task := taskM[taskId]
-	if task == nil {
-		logger.LogError(ctx, common.LogText("Task %s not found in taskM", taskId))
-		return fmt.Errorf("task %s not found", taskId)
+func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *model.Channel, task *model.Task) error {
+	if terminalPollStatus(task.Status) {
+		return nil
+	}
+	baseURL := ch.GetBaseURL()
+	if baseURL == "" {
+		baseURL = constant.GetChannelBaseURL(ch.Type)
 	}
 	key := ch.Key
-
-	privateData := task.PrivateData
-	if privateData.Key != "" {
-		key = privateData.Key
+	if task.PrivateData.Key != "" {
+		key = task.PrivateData.Key
 	}
-	snap := task.Snapshot()
-	resp, err := adaptor.FetchTask(baseURL, key, task, proxy)
-	if err != nil {
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassTransport, 0, err.Error())
+	resp, err := adaptor.FetchTask(baseURL, key, task, ch.GetSetting().Proxy)
+	if err != nil || resp == nil || resp.Body == nil {
+		return recordPollFailure(ctx, task, pollClassTransport, 0)
 	}
 	defer resp.Body.Close()
-	responseBody, err := io.ReadAll(resp.Body)
+	httpClass := classifyPollHTTP(resp.StatusCode)
+	if httpClass != pollClassOK && httpClass != pollClassOtherClient {
+		return recordPollFailureForTasks(ctx, []*model.Task{task}, httpClass, resp.StatusCode)
+	}
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassTransport, resp.StatusCode, err.Error())
+		return recordPollFailure(ctx, task, pollClassTransport, resp.StatusCode)
 	}
-
-	logger.LogDebug(ctx, "updateVideoSingleTask response: %s", responseBody)
-
-	switch classifyPollHTTP(resp.StatusCode) {
-	case pollClassNotFound:
-		logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, pollClassNotFound, task.PrivateData.PollFailures, resp.StatusCode, unrecognizedPollDetail("", responseBody)))
-		return failTaskFromPoll(ctx, adaptor, task, snap.Status, "Upstream task not found")
-	case pollClassAuth:
-		logger.LogWarn(ctx, common.LogText("task poll auth failure channel_id=%d task=%s http=%d", ch.Id, task.TaskID, resp.StatusCode))
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassAuth, resp.StatusCode, "")
-	case pollClassTransient:
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassTransient, resp.StatusCode, "")
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
-
-	taskResult := &relaycommon.TaskInfo{}
-	// try parse as New API response format
-	var responseItems taskdto.TaskResponse[model.Task]
-	if err = common.Unmarshal(responseBody, &responseItems); err == nil && responseItems.IsSuccess() {
-		logger.LogDebug(ctx, "updateVideoSingleTask parsed as new api response format: %+v", responseItems)
-		t := responseItems.Data
-		taskResult.TaskID = t.TaskID
-		taskResult.Status = string(t.Status)
-		taskResult.Url = t.GetResultURL()
-		taskResult.Progress = t.Progress
-		taskResult.Reason = t.FailReason
-		task.Data = t.Data
-	} else if taskResult, err = adaptor.ParseTaskResult(task, resp, responseBody); err != nil {
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassHookError, resp.StatusCode, err.Error())
+	logger.LogDebug(ctx, "video task poll channel_id=%d http=%d bytes=%d", ch.Id, resp.StatusCode, len(body))
+	var result *relaycommon.TaskInfo
+	var wrapped taskdto.TaskResponse[model.Task]
+	if err = common.Unmarshal(body, &wrapped); err == nil && wrapped.IsSuccess() {
+		t := wrapped.Data
+		result = &relaycommon.TaskInfo{TaskID: t.TaskID, Status: string(t.Status), Url: t.GetResultURL(), Progress: t.Progress, Reason: t.FailReason}
+	} else if result, err = adaptor.ParseTaskResult(task, resp, body); err != nil {
+		return recordPollFailure(ctx, task, pollClassHookError, resp.StatusCode)
 	}
-
-	logger.LogDebug(ctx, "updateVideoSingleTask taskResult: %+v", taskResult)
-
-	parsedStatus := model.TaskStatus(taskResult.Status)
-	if parsedStatus == model.TaskStatusUnknown || parsedStatus == "" || !knownPollStatus(parsedStatus) {
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassUnrecognized, resp.StatusCode, unrecognizedPollDetail(taskResult.Reason, responseBody))
+	if !acceptPollStatus(result, httpClass) {
+		return recordPollFailure(ctx, task, pollClassUnrecognized, resp.StatusCode)
 	}
-	if classifyPollHTTP(resp.StatusCode) == pollClassOtherClient && isNonTerminalPollStatus(parsedStatus) {
-		return recordPollFailure(ctx, adaptor, task, snap.Status, pollClassUnrecognized, resp.StatusCode, unrecognizedPollDetail(taskResult.Reason, responseBody))
-	}
-
-	task.Data = redactVideoResponseBody(responseBody)
-	if len(taskResult.PluginState) > 0 {
-		task.PrivateData.PluginState = taskResult.PluginState
-	}
-	if isNonTerminalPollStatus(parsedStatus) {
-		task.PrivateData.PollFailures = 0
-	}
-
-	now := time.Now().Unix()
-	shouldFinalizeBilling := false
-
-	task.Status = parsedStatus
-	switch parsedStatus {
-	case model.TaskStatusSubmitted:
-		task.Progress = taskcommon.ProgressSubmitted
-	case model.TaskStatusQueued:
-		task.Progress = taskcommon.ProgressQueued
-	case model.TaskStatusInProgress:
-		task.Progress = taskcommon.ProgressInProgress
-		if task.StartTime == 0 {
-			task.StartTime = now
-		}
-	case model.TaskStatusSuccess:
-		task.Progress = taskcommon.ProgressComplete
-		if task.FinishTime == 0 {
-			task.FinishTime = now
-		}
-		if strings.HasPrefix(taskResult.Url, "data:") {
-			// data: URI (e.g. Vertex base64 encoded video) — keep in Data, not in ResultURL
-			task.PrivateData.ResultURL = taskcommon.BuildProxyURL(task.TaskID)
-		} else if taskResult.Url != "" {
-			// Direct upstream URL (e.g. Kling, Ali, Doubao, etc.)
-			task.PrivateData.ResultURL = taskResult.Url
+	next := *task
+	next.Data = redactVideoResponseBody(body)
+	applyPollState(&next, result)
+	if next.Status == model.TaskStatusSuccess {
+		if result.Url == "" || strings.HasPrefix(result.Url, "data:") {
+			next.PrivateData.ResultURL = taskcommon.BuildProxyURL(task.TaskID)
 		} else {
-			// No URL from adaptor — construct proxy URL using public task ID
-			task.PrivateData.ResultURL = taskcommon.BuildProxyURL(task.TaskID)
+			next.PrivateData.ResultURL = result.Url
 		}
-		shouldFinalizeBilling = true
-	case model.TaskStatusFailure:
-		logger.LogJson(ctx, common.LogText("Task %s failed", taskId), task)
-		task.Status = model.TaskStatusFailure
-		task.Progress = taskcommon.ProgressComplete
-		if task.FinishTime == 0 {
-			task.FinishTime = now
-		}
-		task.FailReason = taskResult.Reason
-		logger.LogInfo(ctx, common.LogText("Task %s failed: %s", task.TaskID, task.FailReason))
-		taskResult.Progress = taskcommon.ProgressComplete
-		shouldFinalizeBilling = true
 	}
-	if taskResult.Progress != "" {
-		task.Progress = taskResult.Progress
+	if task.Snapshot().Equal(next.Snapshot()) {
+		return nil
 	}
-
-	isDone := task.Status == model.TaskStatusSuccess || task.Status == model.TaskStatusFailure
-	if isDone && snap.Status != task.Status {
-		won, err := task.UpdateWithStatus(snap.Status)
-		if err != nil {
-			logger.LogError(ctx, common.LogText("UpdateWithStatus failed for task %s: %s", task.TaskID, err.Error()))
-			shouldFinalizeBilling = false
-		} else if !won {
-			logger.LogWarn(ctx, common.LogText("Task %s CAS lost or no-op update, skip billing", task.TaskID))
-			shouldFinalizeBilling = false
-		}
-	} else if !snap.Equal(task.Snapshot()) {
-		if _, err := task.UpdateWithStatus(snap.Status); err != nil {
-			logger.LogError(ctx, common.LogText("Failed to update task %s: %s", task.TaskID, err.Error()))
-		}
-	} else {
-		// No changes, skip update
-		logger.LogDebug(ctx, "No update needed for task %s", task.TaskID)
+	won, err := persistPoll(ctx, task, &next)
+	if won && terminalPollStatus(task.Status) {
+		finalizeTerminalTask(ctx, adaptor, task, result)
 	}
-
-	if shouldFinalizeBilling {
-		finalizeTerminalTask(ctx, adaptor, task, taskResult)
-	}
-
-	return nil
+	return err
 }
 
 // finalizeTerminalTask 终态统一收尾（状态 CAS 赢家调用，恰好一次）：采样 + 结算 + 失败兜底退款。
@@ -824,94 +676,4 @@ func knownPollStatus(status model.TaskStatus) bool {
 	default:
 		return false
 	}
-}
-
-func isNonTerminalPollStatus(status model.TaskStatus) bool {
-	switch status {
-	case model.TaskStatusNotStart, model.TaskStatusSubmitted, model.TaskStatusQueued, model.TaskStatusInProgress:
-		return true
-	default:
-		return false
-	}
-}
-
-// unrecognizedPollDetail pairs the plugin's reason with a bounded copy of the
-// upstream body so the WARN line is enough to diagnose a parser gap.
-func unrecognizedPollDetail(reason string, body []byte) string {
-	const maxBodyChars = 512
-	redacted := string(redactVideoResponseBody(body))
-	if len(redacted) > maxBodyChars {
-		redacted = redacted[:maxBodyChars] + "…"
-	}
-	if strings.TrimSpace(reason) == "" {
-		return "body=" + redacted
-	}
-	return reason + "; body=" + redacted
-}
-
-func recordPollFailure(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, fromStatus model.TaskStatus, class string, statusCode int, detail string) error {
-	task.PrivateData.PollFailures++
-	// TASK_POLL_MAX_FAILURES <= 0 disables the consecutive-failure cutoff, matching
-	// TASK_TIMEOUT_MINUTES semantics; the 72h sweep (TASK_TIMEOUT_MINUTES default
-	// 4320) remains the only backstop.
-	giveUp := constant.TaskPollMaxFailures > 0 && task.PrivateData.PollFailures >= constant.TaskPollMaxFailures
-	if giveUp || class == pollClassUnrecognized || class == pollClassHookError {
-		// The redacted body is intentionally not persisted to Task.Data on these
-		// paths, and the fail reason of a task that is given up is a fixed
-		// sentence, so the WARN line is the only operator-visible copy of the
-		// class, the status and what the plugin could not interpret.
-		logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, class, task.PrivateData.PollFailures, statusCode, detail))
-	}
-	if giveUp {
-		return failTaskFromPoll(ctx, adaptor, task, fromStatus, "Failed to query the upstream task status")
-	}
-	if _, err := task.UpdateWithStatus(fromStatus); err != nil {
-		return err
-	}
-	return nil
-}
-
-func recordPollFailureForTasks(ctx context.Context, adaptor TaskPollingAdaptor, tasks []*model.Task, class string, statusCode int, detail string) error {
-	var firstErr error
-	for _, task := range tasks {
-		if task == nil {
-			continue
-		}
-		if err := recordPollFailure(ctx, adaptor, task, task.Status, class, statusCode, detail); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	return firstErr
-}
-
-func failTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, fromStatus model.TaskStatus, reason string) error {
-	now := time.Now().Unix()
-	task.Status = model.TaskStatusFailure
-	task.Progress = taskcommon.ProgressComplete
-	if task.FinishTime == 0 {
-		task.FinishTime = now
-	}
-	task.FailReason = reason
-	won, err := task.UpdateWithStatus(fromStatus)
-	if err != nil {
-		return err
-	}
-	if !won {
-		return nil
-	}
-	finalizeTerminalTask(ctx, adaptor, task, relaycommon.FailTaskInfo(reason))
-	return nil
-}
-
-func failTasksFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, tasks []*model.Task, reason string) error {
-	var firstErr error
-	for _, task := range tasks {
-		if task == nil {
-			continue
-		}
-		if err := failTaskFromPoll(ctx, adaptor, task, task.Status, reason); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	return firstErr
 }
