@@ -3,8 +3,10 @@ package service
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -1051,10 +1053,23 @@ func recordHarnessSettlement(settlement *model.HarnessSettlement, money harnessS
 // The cost event always carries the cumulative net amount (never a delta): a
 // dropped event then cannot corrupt the total, because the latest event alone
 // states what the request is worth.
+var harnessLedgerRequestLocks [64]sync.Mutex
+
+func lockHarnessLedgerRequest(requestId string) *sync.Mutex {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(requestId))
+	mu := &harnessLedgerRequestLocks[h.Sum32()%uint32(len(harnessLedgerRequestLocks))]
+	mu.Lock()
+	return mu
+}
+
 func appendHarnessSettlementEvents(settlement *model.HarnessSettlement, money harnessSettlementMoney, correlation harnessSettlementCorrelation) {
 	if settlement == nil || settlement.RequestId == "" {
 		return
 	}
+	mu := lockHarnessLedgerRequest(settlement.RequestId)
+	defer mu.Unlock()
+
 	if correlation.HarnessRequestId == "" {
 		// Not platform traffic: the snapshot row alone records the cost and no
 		// ledger event is emitted, so the platform's feed stays scoped to its own
@@ -1062,8 +1077,16 @@ func appendHarnessSettlementEvents(settlement *model.HarnessSettlement, money ha
 		return
 	}
 
-	usagePrevious := previousHarnessLedgerEvent(model.HarnessLedgerStreamUsage, settlement.RequestId)
-	costPrevious := previousHarnessLedgerEvent(model.HarnessLedgerStreamCost, settlement.RequestId)
+	usagePrevious, err := previousHarnessLedgerEventWithError(model.HarnessLedgerStreamUsage, settlement.RequestId)
+	if err != nil {
+		common.SysError(common.LogText("harness ledger read failed for usage stream (request=%s): %v", settlement.RequestId, err))
+		return
+	}
+	costPrevious, err := previousHarnessLedgerEventWithError(model.HarnessLedgerStreamCost, settlement.RequestId)
+	if err != nil {
+		common.SysError(common.LogText("harness ledger read failed for cost stream (request=%s): %v", settlement.RequestId, err))
+		return
+	}
 
 	var events []*model.HarnessLedgerEvent
 	if event := harnessUsageEventIfChanged(settlement, money, correlation, usagePrevious); event != nil {
@@ -1315,16 +1338,30 @@ func isRetryableHarnessLedgerError(err error) bool {
 // has no history in that stream yet, which is what makes the first event of a
 // request distinguishable from a correction.
 func previousHarnessLedgerEvent(stream, gatewayRequestId string) *model.HarnessLedgerEvent {
-	if gatewayRequestId == "" || stream == "" {
+	last, err := previousHarnessLedgerEventWithError(stream, gatewayRequestId)
+	if err != nil {
 		return nil
+	}
+	return last
+}
+
+func previousHarnessLedgerEventWithError(stream, gatewayRequestId string) (*model.HarnessLedgerEvent, error) {
+	if gatewayRequestId == "" || stream == "" {
+		return nil, nil
+	}
+	if model.DB == nil {
+		return nil, errors.New("database is not initialized")
 	}
 	var last model.HarnessLedgerEvent
 	err := model.DB.Where("gateway_request_id = ? AND stream = ?", gatewayRequestId, stream).
 		Order("id DESC").Limit(1).Find(&last).Error
-	if err != nil || last.EventId == "" {
-		return nil
+	if err != nil {
+		return nil, err
 	}
-	return &last
+	if last.EventId == "" {
+		return nil, nil
+	}
+	return &last, nil
 }
 
 // harnessUsageEventTypeForStatus maps a settlement status to the usage event
@@ -1478,7 +1515,14 @@ func recordTaskHarnessSettlement(task *model.Task, status string, quota int, usa
 			common.SysLog(common.LogText("harness settlement panicked while settling a task: %v", recovered))
 		}
 	}()
-	settlement, err := model.GetHarnessSettlementByTaskId(task.TaskID)
+	var settlement *model.HarnessSettlement
+	var err error
+	if task.PrivateData.Execution != nil && task.PrivateData.Execution.RequestID != "" {
+		settlement, err = model.GetHarnessSettlementByRequestId(task.PrivateData.Execution.RequestID)
+	}
+	if err == nil && settlement == nil {
+		settlement, err = model.GetHarnessSettlementByTaskId(task.TaskID)
+	}
 	if err != nil {
 		common.SysLog(common.LogText("harness settlement: loading task settlement failed (task=%s): %s", task.TaskID, err.Error()))
 		return

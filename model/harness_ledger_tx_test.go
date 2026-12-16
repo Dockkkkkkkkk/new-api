@@ -207,3 +207,24 @@ func TestLedgerSettlementUpdatesCorrelationWhenProvided(t *testing.T) {
 	assert.Equal(t, "run_corrected", stored.HarnessRunId)
 	_ = common.GetTimestamp
 }
+
+func TestLedgerSettlementNeverRegressesTerminalStatusToPending(t *testing.T) {
+	require.NoError(t, DB.AutoMigrate(&HarnessSettlement{}))
+	requestId := "gw-tx-no-pending-regression"
+	t.Cleanup(func() { DB.Exec("DELETE FROM harness_settlements WHERE request_id = ?", requestId) })
+
+	settled := newLedgerTxTestSettlement(requestId)
+	settled.Status = HarnessSettlementStatusSettled
+	settled.SettledAt = 1700001234
+	require.NoError(t, UpsertHarnessSettlement(settled))
+
+	latePending := newLedgerTxTestSettlement(requestId)
+	latePending.Status = HarnessSettlementStatusPending
+	latePending.SettledAt = 0
+	require.NoError(t, UpsertHarnessSettlement(latePending))
+
+	var stored HarnessSettlement
+	require.NoError(t, DB.Where("request_id = ?", requestId).First(&stored).Error)
+	assert.Equal(t, HarnessSettlementStatusSettled, stored.Status, "late pending upsert must not downgrade terminal status")
+	assert.Equal(t, int64(1700001234), stored.SettledAt, "late pending upsert must not zero settled_at")
+}

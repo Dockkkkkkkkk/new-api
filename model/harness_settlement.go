@@ -127,7 +127,6 @@ func UpsertHarnessSettlementTx(tx *gorm.DB, row *HarnessSettlement) error {
 		"task_id",
 		"token_id",
 		"user_id",
-		"status",
 		"model_name",
 		"channel_id",
 		"pricing_group",
@@ -144,24 +143,21 @@ func UpsertHarnessSettlementTx(tx *gorm.DB, row *HarnessSettlement) error {
 		"total_amount",
 		"currency",
 		"cost_calculation_version",
-		"settled_at",
 	})
-	// The platform correlation is written once and then never cleared. A re-settle
-	// can arrive with an empty correlation -- an async task settling from a path
-	// that lost the request context, or a later refund -- and a plain assignment
-	// would wipe the fact that this row belongs to the platform ledger, silently
-	// detaching it from the feed it was reported on. Keeping the first non-empty
-	// value is safe because a request id maps to exactly one platform request for
-	// its whole life.
 	newRow := "excluded"
 	if tx.Dialector.Name() == "mysql" {
 		newRow = "VALUES"
 	}
+	dialect := tx.Dialector.Name()
 	updates = append(updates,
+		clause.Assignment{Column: clause.Column{Name: "status"},
+			Value: gorm.Expr(guardTerminalSettlementStatus(newRow, dialect))},
+		clause.Assignment{Column: clause.Column{Name: "settled_at"},
+			Value: gorm.Expr(guardTerminalSettlementSettledAt(newRow, dialect))},
 		clause.Assignment{Column: clause.Column{Name: "harness_request_id"},
-			Value: gorm.Expr(keepFirstNonEmpty("harness_request_id", newRow, tx.Dialector.Name()))},
+			Value: gorm.Expr(keepFirstNonEmpty("harness_request_id", newRow, dialect))},
 		clause.Assignment{Column: clause.Column{Name: "harness_run_id"},
-			Value: gorm.Expr(keepFirstNonEmpty("harness_run_id", newRow, tx.Dialector.Name()))},
+			Value: gorm.Expr(keepFirstNonEmpty("harness_run_id", newRow, dialect))},
 	)
 	return tx.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "request_id"}},
@@ -169,10 +165,7 @@ func UpsertHarnessSettlementTx(tx *gorm.DB, row *HarnessSettlement) error {
 	}).Create(row).Error
 }
 
-// keepFirstNonEmpty builds the dialect-appropriate expression that keeps an
-// existing non-empty correlation id. newRow names the dialect's reference to the
-// row proposed for insert: PostgreSQL spells it `excluded`, MySQL `VALUES`.
-func keepFirstNonEmpty(column, newRow, dialect string) string {
+func settlementColumnRefs(column, newRow, dialect string) (string, string) {
 	incoming := newRow + "." + column
 	if newRow == "VALUES" {
 		incoming = "VALUES(" + column + ")"
@@ -184,7 +177,37 @@ func keepFirstNonEmpty(column, newRow, dialect string) string {
 		// ambiguous reference between those two rows.
 		current = HarnessSettlement{}.TableName() + "." + column
 	}
+	return incoming, current
+}
+
+func keepFirstNonEmpty(column, newRow, dialect string) string {
+	incoming, current := settlementColumnRefs(column, newRow, dialect)
 	return "CASE WHEN " + incoming + " <> '' THEN " + incoming + " ELSE " + current + " END"
+}
+
+func guardTerminalSettlementStatus(newRow, dialect string) string {
+	incoming, current := settlementColumnRefs("status", newRow, dialect)
+	return "CASE WHEN " + incoming + " = 'pending' AND " + current + " IN ('settled', 'refunded', 'failed') THEN " + current + " ELSE " + incoming + " END"
+}
+
+func guardTerminalSettlementSettledAt(newRow, dialect string) string {
+	incoming, current := settlementColumnRefs("settled_at", newRow, dialect)
+	return "CASE WHEN " + incoming + " > 0 THEN " + incoming + " ELSE " + current + " END"
+}
+
+// GetHarnessSettlementByRequestId loads one settlement by unique request_id for
+// internal async task settlement correlation.
+func GetHarnessSettlementByRequestId(requestId string) (*HarnessSettlement, error) {
+	if requestId == "" {
+		return nil, nil
+	}
+	var settlement HarnessSettlement
+	err := DB.Where("request_id = ?", requestId).First(&settlement).Error
+	exists, err := RecordExist(err)
+	if err != nil || !exists {
+		return nil, err
+	}
+	return &settlement, nil
 }
 
 // GetHarnessSettlementForToken loads one settlement scoped to the owning token.

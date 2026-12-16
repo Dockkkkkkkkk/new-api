@@ -1321,3 +1321,44 @@ func TestHarnessPricingVersionFitsItsColumn(t *testing.T) {
 	}
 	require.NoError(t, model.AppendHarnessLedgerEvent(event))
 }
+
+func TestRecordTaskHarnessSettlementPrefersExecutionRequestIdAndSerializesVersions(t *testing.T) {
+	ledgerTestDB(t)
+
+	// Two settlements share a non-unique task_id, while only the second matches Execution.RequestID.
+	require.NoError(t, model.UpsertHarnessSettlement(&model.HarnessSettlement{
+		RequestId:        "req-older-collision",
+		TaskId:           "task-shared-1",
+		Status:           model.HarnessSettlementStatusPending,
+		ModelName:        "economy",
+		HarnessRequestId: "hrq_older",
+		HarnessRunId:     "run_older",
+	}))
+	require.NoError(t, model.UpsertHarnessSettlement(&model.HarnessSettlement{
+		RequestId:        "req-exact-owner",
+		TaskId:           "task-shared-1",
+		Status:           model.HarnessSettlementStatusPending,
+		ModelName:        "economy",
+		HarnessRequestId: "hrq_exact",
+		HarnessRunId:     "run_exact",
+	}))
+
+	task := &model.Task{
+		TaskID: "task-shared-1",
+		PrivateData: model.TaskPrivateData{
+			Execution:      &model.TaskExecutionSnapshot{RequestID: "req-exact-owner"},
+			BillingContext: &model.TaskBillingContext{OriginModelName: "economy"},
+		},
+	}
+	recordTaskHarnessSettlement(task, model.HarnessSettlementStatusSettled, 500_000, 120)
+
+	exact, err := model.GetHarnessSettlementByRequestId("req-exact-owner")
+	require.NoError(t, err)
+	require.NotNil(t, exact)
+	assert.Equal(t, model.HarnessSettlementStatusSettled, exact.Status)
+
+	older, err := model.GetHarnessSettlementByRequestId("req-older-collision")
+	require.NoError(t, err)
+	require.NotNil(t, older)
+	assert.Equal(t, model.HarnessSettlementStatusPending, older.Status, "colliding older task_id row must remain untouched")
+}
