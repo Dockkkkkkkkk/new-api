@@ -10,8 +10,6 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
-	"github.com/QuantumNous/new-api/setting/billing_setting"
-	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 )
 
@@ -304,7 +302,7 @@ func buildHarnessTierCatalogWithError(pricingByModel map[string]model.Pricing) (
 		}
 		for _, modelName := range routable {
 			pricing, ok := pricingByModel[modelName]
-			if !ok || !harnessTierCatalogModelIsBillable(modelName) {
+			if !ok || !publicPriceConfigured(pricing) {
 				continue
 			}
 			models = append(models, modelName)
@@ -334,25 +332,6 @@ func buildHarnessTierCatalogWithError(pricingByModel map[string]model.Pricing) (
 	return items, nil
 }
 
-// harnessTierCatalogModelIsBillable reports whether a price is configured for
-// modelName, which is what makes a call succeed rather than fail with "model
-// price is not configured".
-//
-// A model counts as billable when any of the three supported pricing mechanisms
-// is set up for it: an explicit ratio, a per-request price, or a billing
-// expression (configured or built in). Self-use fallback ratios do not count —
-// they are a last resort that does not describe a real price for this pool.
-func harnessTierCatalogModelIsBillable(modelName string) bool {
-	if ratio_setting.HasConfiguredModelRatio(modelName) {
-		return true
-	}
-	if _, configured := ratio_setting.GetModelPrice(modelName, false); configured {
-		return true
-	}
-	_, hasExpression := billing_setting.GetBillingExpr(modelName)
-	return hasExpression
-}
-
 // harnessTierCatalogMergeCapabilities unions two enum slices while keeping the
 // fixed chat, stream, tools order, so the fingerprint cannot depend on the order
 // tiers happen to list their backing models in.
@@ -378,8 +357,7 @@ func harnessTierCatalogMergeCapabilities(into, add []string) []string {
 }
 
 // harnessTierCatalogPricingByModel indexes the priced models once per request.
-func harnessTierCatalogPricingByModel() map[string]model.Pricing {
-	pricings := model.GetPricing()
+func harnessTierCatalogPricingByModel(pricings []model.Pricing) map[string]model.Pricing {
 	byModel := make(map[string]model.Pricing, len(pricings))
 	for _, pricing := range pricings {
 		byModel[pricing.ModelName] = pricing
@@ -436,7 +414,13 @@ func GetHarnessTierCatalog(c *gin.Context) {
 		return
 	}
 
-	items, err := buildHarnessTierCatalogWithError(harnessTierCatalogPricingByModel())
+	snapshot, err := model.GetPricingSnapshot()
+	if err != nil {
+		writeHarnessTierCatalogError(c, http.StatusInternalServerError,
+			"GATEWAY_UPSTREAM", "the gateway could not load catalog pricing")
+		return
+	}
+	items, err := buildHarnessTierCatalogWithError(harnessTierCatalogPricingByModel(snapshot.Models))
 	if err != nil {
 		writeHarnessTierCatalogError(c, http.StatusInternalServerError,
 			"GATEWAY_UPSTREAM", "the gateway could not render its catalog")
@@ -461,6 +445,14 @@ func GetHarnessTierCatalog(c *gin.Context) {
 		persistHarnessTierCatalogVersion(config)
 	}
 
+	c.Header("ETag", etag)
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Vary", "Authorization, Accept-Encoding")
+	if common.ETagMatches(c.GetHeader("If-None-Match"), etag) {
+		c.Status(http.StatusNotModified)
+		return
+	}
+
 	response := harnessTierCatalogResponse{
 		Object:         "list",
 		Data:           items,
@@ -474,14 +466,6 @@ func GetHarnessTierCatalog(c *gin.Context) {
 		return
 	}
 
-	c.Header("ETag", etag)
-	c.Header("Cache-Control", "no-cache")
-	c.Header("Vary", "Authorization, Accept-Encoding")
-
-	if common.ETagMatches(c.GetHeader("If-None-Match"), etag) {
-		c.Status(http.StatusNotModified)
-		return
-	}
 	c.Data(http.StatusOK, "application/json; charset=utf-8", body)
 }
 

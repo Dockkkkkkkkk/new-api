@@ -2,14 +2,51 @@ package controller
 
 import (
 	"maps"
+	"net/http"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
 )
+
+// publicPriceConfigured distinguishes an explicitly free model from the
+// self-use ratio returned for an unconfigured model. The pricing snapshot
+// resolves alias prices and blanks incompatible provider expressions.
+func publicPriceConfigured(item model.Pricing) bool {
+	if len(item.BillingPluginVariants) != 0 {
+		for _, variant := range item.BillingPluginVariants {
+			if variant.BillingMode == billing_setting.BillingModeTieredExpr {
+				if strings.TrimSpace(variant.BillingExpr) != "" {
+					return true
+				}
+			} else if explicitLegacyPrice(item.ModelName) {
+				return true
+			}
+		}
+		return false
+	}
+	if item.BillingMode == billing_setting.BillingModeTieredExpr {
+		if strings.TrimSpace(item.BillingExpr) == "" {
+			return false
+		}
+		_, err := billingexpr.CompileFromCache(item.BillingExpr)
+		return err == nil
+	}
+	// A selected but empty expression overrides any saved legacy price.
+	return billing_setting.GetBillingMode(item.ModelName) != billing_setting.BillingModeTieredExpr &&
+		explicitLegacyPrice(item.ModelName)
+}
+
+func explicitLegacyPrice(name string) bool {
+	_, priced := ratio_setting.GetModelPrice(name, false)
+	return priced || ratio_setting.HasConfiguredModelRatio(name)
+}
 
 func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string]string) []model.Pricing {
 	if len(pricing) == 0 {
@@ -21,6 +58,9 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 
 	filtered := make([]model.Pricing, 0, len(pricing))
 	for _, item := range pricing {
+		if !publicPriceConfigured(item) {
+			continue
+		}
 		if common.StringsContains(item.EnableGroup, "all") {
 			filtered = append(filtered, item)
 			continue
@@ -36,7 +76,11 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 }
 
 func GetPricing(c *gin.Context) {
-	pricing := model.GetPricing()
+	snapshot, err := model.GetPricingSnapshot()
+	if err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"success": false, "message": "Pricing temporarily unavailable"})
+		return
+	}
 	userId, exists := c.Get("id")
 	usableGroup := map[string]string{}
 	groupRatio := map[string]float64{}
@@ -56,7 +100,7 @@ func GetPricing(c *gin.Context) {
 	}
 
 	usableGroup = service.GetUserUsableGroups(group)
-	pricing = filterPricingByUsableGroups(pricing, usableGroup)
+	pricing := filterPricingByUsableGroups(snapshot.Models, usableGroup)
 	// check groupRatio contains usableGroup
 	for group := range ratio_setting.GetGroupRatioCopy() {
 		if _, ok := usableGroup[group]; !ok {
@@ -67,10 +111,10 @@ func GetPricing(c *gin.Context) {
 	c.JSON(200, gin.H{
 		"success":            true,
 		"data":               pricing,
-		"vendors":            model.GetVendors(),
+		"vendors":            snapshot.Vendors,
 		"group_ratio":        groupRatio,
 		"usable_group":       usableGroup,
-		"supported_endpoint": model.GetSupportedEndpointMap(),
+		"supported_endpoint": snapshot.Endpoints,
 		"auto_groups":        service.GetUserAutoGroup(group),
 		"pricing_version":    "a42d372ccf0b5dd13ecf71203521f9d2",
 	})

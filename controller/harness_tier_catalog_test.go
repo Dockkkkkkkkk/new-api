@@ -14,6 +14,8 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/config"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -937,6 +939,63 @@ func TestGetHarnessTierCatalogRenderFailureIsRetryable(t *testing.T) {
 	require.NotEmpty(t, body.Error.RequestId, "the 5xx must carry request_id")
 	assert.Equal(t, body.Error.RequestId, recorder.Header().Get(middleware.NewAPIRequestIdHeader))
 	assert.NotContains(t, recorder.Body.String(), `"data"`, "a failed render must not answer a catalog")
+}
+
+func TestHarnessCatalogPricingReadFailureDoesNotPublishFallback(t *testing.T) {
+	setupHarnessTierCatalogTestDB(t, map[string][]string{"chat": {"model-a"}})
+	configureHarnessTierCatalogTiers(t, []setting.HarnessCatalogTier{
+		{ID: "chat", DisplayName: "文本", Kind: setting.HarnessCatalogKindText},
+	})
+	priceHarnessTierCatalogModels(t, "model-a")
+	first := requestHarnessTierCatalog(t, "", true)
+	require.Equal(t, http.StatusOK, first.Code)
+	// A pricing-only metadata failure does not affect the pool or ability query.
+	// Returning the fallback price or a 304 would hide the failed refresh.
+	require.NoError(t, model.DB.Migrator().DropTable(&model.Model{}))
+	model.InvalidatePricingCache()
+	response := requestHarnessTierCatalog(t, first.Header().Get("ETag"), true)
+	require.Equal(t, http.StatusInternalServerError, response.Code)
+	assert.Empty(t, response.Header().Get("ETag"))
+	assert.Equal(t, "GATEWAY_UPSTREAM", decodeHarnessTierCatalogError(t, response).Error.Code)
+
+	pricing := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(pricing)
+	context.Request = httptest.NewRequest(http.MethodGet, "/api/pricing", nil)
+	GetPricing(context)
+	assert.Equal(t, http.StatusServiceUnavailable, pricing.Code)
+	assert.NotContains(t, pricing.Body.String(), "model-a")
+}
+
+func TestHarnessCatalogAndPricingOnlyPublishActivePrices(t *testing.T) {
+	names := []string{"explicit-free", "inactive", "valid", "blank", "broken", "missing"}
+	setupHarnessTierCatalogTestDB(t, map[string][]string{"chat": names})
+	configureHarnessTierCatalogTiers(t, []setting.HarnessCatalogTier{
+		{ID: "chat", DisplayName: "文本", Kind: setting.HarnessCatalogKindText},
+	})
+	cfg := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	original, prices := *cfg, ratio_setting.ModelPrice2JSONString()
+	t.Cleanup(func() {
+		*cfg = original
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(prices))
+	})
+	cfg.BillingMode = map[string]string{
+		"valid": "tiered_expr", "broken": "tiered_expr", "blank": "tiered_expr", "inactive": "ratio",
+	}
+	cfg.BillingExpr = map[string]string{
+		"valid": `tier("base", p * 1.5)`, "broken": "(", "blank": "  ", "inactive": "p * 1.5",
+	}
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{"explicit-free":0,"broken":2.5,"blank":1}`))
+	response := requestHarnessTierCatalog(t, "", true)
+	require.Equal(t, http.StatusOK, response.Code)
+	_, items := catalogItems(t, response)
+	require.Len(t, items, 1)
+	assert.Equal(t, []any{"explicit-free", "valid"}, items[0]["models"])
+	rows := filterPricingByUsableGroups(model.GetPricing(), map[string]string{"default": "default"})
+	var published []string
+	for _, row := range rows {
+		published = append(published, row.ModelName)
+	}
+	assert.ElementsMatch(t, []string{"explicit-free", "valid"}, published)
 }
 
 // TestHarnessTierCatalogCapabilitiesMapping pins the endpoint-type to capability
