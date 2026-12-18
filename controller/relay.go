@@ -751,6 +751,7 @@ func executeTaskSubmissionWith(
 	diagnostics.start(relayInfo)
 	var result *relay.TaskSubmitResult
 	var taskErr *taskdto.TaskError
+	var harnessUpstreamFailure *taskdto.TaskError
 	durable := false
 	stage := "start"
 	defer func() {
@@ -840,6 +841,9 @@ func executeTaskSubmissionWith(
 
 		taskAPIError := taskSubmissionAPIError(taskErr)
 		relayInfo.LastError = taskAPIError
+		if _, isHarness := middleware.GetHarnessPrincipal(c); isHarness && !taskErr.LocalError && taskErr.Code != string(types.ErrorCodeModelNotFound) {
+			harnessUpstreamFailure = taskErr
+		}
 		decision := decideTaskRetry(c, taskErr, retryLimit-retryParam.GetRetry())
 		service.RecordPolicyFailure(c, channel.Id, taskAPIError, decision)
 		if !taskErr.LocalError {
@@ -864,14 +868,22 @@ func executeTaskSubmissionWith(
 	}
 
 	if _, isHarness := middleware.GetHarnessPrincipal(c); isHarness && taskErr != nil {
-		// Media submission follows the same class rules as text calls: a missing
-		// candidate is a routing miss (503 model_not_found), while an actual
-		// upstream 5xx must not be flattened into a plain 500 or model_not_found.
+		// Media submission follows the same class rules as text calls: a real
+		// upstream failure must survive a later no-candidate marker on retry
+		// exhaustion, a missing candidate with no upstream attempt stays 503
+		// model_not_found, and upstream auth/5xx failures map to 502 Bad Gateway.
+		if harnessUpstreamFailure != nil &&
+			(taskErr.Code == "get_channel_failed" || taskErr.Code == string(types.ErrorCodeModelNotFound)) {
+			taskErr = harnessUpstreamFailure
+		}
 		if taskErr.Code == "get_channel_failed" {
 			taskErr.Code = string(types.ErrorCodeModelNotFound)
 			taskErr.StatusCode = http.StatusServiceUnavailable
-		} else if taskErr.StatusCode >= http.StatusInternalServerError &&
-			taskErr.StatusCode != http.StatusServiceUnavailable && !taskErr.LocalError {
+		} else if !taskErr.LocalError &&
+			(taskErr.StatusCode == http.StatusUnauthorized ||
+				taskErr.StatusCode == http.StatusForbidden ||
+				(taskErr.StatusCode >= http.StatusInternalServerError &&
+					taskErr.StatusCode != http.StatusServiceUnavailable)) {
 			taskErr.StatusCode = http.StatusBadGateway
 		}
 	}

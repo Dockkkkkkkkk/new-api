@@ -14,12 +14,15 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/dto"
+	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relay"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -945,4 +948,79 @@ func TestTaskMediaFactsPreservesReferenceZeroAndSource(t *testing.T) {
 		assert.NotEqual(t, relaycommon.MediaFactNameReferenceSeconds, fact.Name,
 			"a missing reference fact must stay unknown")
 	}
+}
+
+func TestExecuteTaskSubmissionPreservesUpstreamRejectionOverRetryExhaustion(t *testing.T) {
+	db, dialect := openTaskDialectDatabase(t, &model.Channel{}, &model.Ability{}, &model.Task{}, &model.Log{})
+	oldDB, oldLogDB := model.DB, model.LOG_DB
+	oldMain, oldLog := common.MainDatabaseType(), common.LogDatabaseType()
+	oldRedis, oldMemory, oldRetryTimes, oldErrorLog := common.RedisEnabled, common.MemoryCacheEnabled, common.RetryTimes, constant.ErrorLogEnabled
+	oldRouting := setting.GetIntelligentRoutingConfig()
+	oldGroupRatio := ratio_setting.GetGroupRatioCopy()
+	model.DB, model.LOG_DB = db, db
+	common.SetDatabaseTypes(dialect, dialect)
+	common.RedisEnabled = false
+	common.MemoryCacheEnabled = false
+	common.RetryTimes = 5
+	constant.ErrorLogEnabled = false
+	t.Cleanup(func() {
+		model.DB, model.LOG_DB = oldDB, oldLogDB
+		common.SetDatabaseTypes(oldMain, oldLog)
+		common.RedisEnabled, common.MemoryCacheEnabled, common.RetryTimes, constant.ErrorLogEnabled = oldRedis, oldMemory, oldRetryTimes, oldErrorLog
+		_ = setting.UpdateIntelligentRoutingConfig(oldRouting)
+		_ = ratio_setting.UpdateGroupRatioByJSONString("{}")
+		if len(oldGroupRatio) > 0 {
+			if raw, err := common.Marshal(oldGroupRatio); err == nil {
+				_ = ratio_setting.UpdateGroupRatioByJSONString(string(raw))
+			}
+		}
+	})
+
+	ch1 := model.Channel{Id: 67, Type: constant.ChannelTypeTaskPlugin, Name: "ta-1", Status: common.ChannelStatusEnabled, Group: "TA", Models: "Wan 3.0 Standard 480P", Key: "k1"}
+	ch2 := model.Channel{Id: 78, Type: constant.ChannelTypeTaskPlugin, Name: "ta-2", Status: common.ChannelStatusEnabled, Group: "TA", Models: "Wan 3.0 Standard 480P", Key: "k2"}
+	require.NoError(t, db.Create(&ch1).Error)
+	require.NoError(t, db.Create(&ch2).Error)
+	require.NoError(t, db.Create(&model.Ability{Group: "TA", Model: "Wan 3.0 Standard 480P", ChannelId: 67, Enabled: true}).Error)
+	require.NoError(t, db.Create(&model.Ability{Group: "TA", Model: "Wan 3.0 Standard 480P", ChannelId: 78, Enabled: true}).Error)
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"TA":1}`))
+	require.NoError(t, setting.UpdateIntelligentRoutingConfig(setting.IntelligentRoutingConfig{
+		PricingGroupOrder: []string{"TA"},
+		Groups:            []setting.IntelligentRoutingGroup{{ID: "video", Name: "Video", ChannelOrder: []int{67, 78}}},
+	}))
+
+	events := make([]string, 0, 2)
+	billing := &taskSubmissionTestBilling{events: &events}
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(`{"model":"Wan 3.0 Standard 480P"}`))
+	c.Set(middleware.HarnessPrincipalContextKey, middleware.HarnessPrincipal{Subject: "harness-gateway", TokenID: 5})
+	common.SetContextKey(c, constant.ContextKeyHarnessSubject, "harness-gateway")
+	common.SetContextKey(c, setting.IntelligentRoutingContextKey, "video")
+
+	info := &relaycommon.RelayInfo{
+		UserId:          1,
+		UsingGroup:      "default",
+		TokenGroup:      "default",
+		OriginModelName: "Wan 3.0 Standard 480P",
+		Billing:         billing,
+		TaskRelayInfo:   &relaycommon.TaskRelayInfo{PublicTaskID: "task_wan3"},
+		ChannelMeta:     &relaycommon.ChannelMeta{ChannelId: 67, ChannelType: constant.ChannelTypeTaskPlugin},
+	}
+
+	var tried []int
+	outcome, taskErr := executeTaskSubmissionWith(c, info, func(ctx *gin.Context, ri *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+		tried = append(tried, ctx.GetInt("channel_id"))
+		return nil, service.TaskErrorWrapper(
+			errors.New(`status_code=403, {"code":"quota_not_enough","message":"账户余额不足. 请充值后重试.","data":null}`),
+			"upstream_rejected",
+			http.StatusForbidden,
+		)
+	})
+
+	assert.Nil(t, outcome)
+	require.NotNil(t, taskErr)
+	assert.Equal(t, []int{67, 78}, tried)
+	assert.Equal(t, http.StatusBadGateway, taskErr.StatusCode)
+	assert.Equal(t, "upstream_rejected", taskErr.Code)
+	assert.Contains(t, taskErr.Message, "quota_not_enough")
 }
