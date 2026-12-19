@@ -38,9 +38,9 @@ type SidebarModulesUserConfig = SidebarModulesAdminConfig | null
  */
 const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
   chat: {
-    enabled: true,
-    playground: true,
-    chat: true,
+    enabled: false,
+    playground: false,
+    chat: false,
   },
   console: {
     enabled: true,
@@ -48,12 +48,12 @@ const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
     token: true,
     log: true,
     audit: true,
-    midjourney: true,
+    midjourney: false,
     task: true,
   },
   personal: {
     enabled: true,
-    topup: true,
+    topup: false,
     personal: true,
     security: true,
   },
@@ -61,10 +61,10 @@ const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
     enabled: true,
     channel: true,
     models: true,
-    redemption: true,
+    redemption: false,
     user: true,
     setting: true,
-    subscription: true,
+    subscription: false,
   },
 }
 

@@ -1,6 +1,8 @@
 package model
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -30,6 +32,74 @@ var (
 	channelCacheLastErr      string
 	channelCacheLastSyncUnix int64
 )
+
+const (
+	transientFailureStrikeThreshold = 3
+	transientFailureWindow          = 60 * time.Second
+	transientDegradedCooldown       = 60 * time.Second
+)
+
+type channelTransientBreakerState struct {
+	consecutiveFailures int
+	windowStart         time.Time
+	degradedUntil       time.Time
+}
+
+var (
+	channelBreakerMu    sync.RWMutex
+	channelBreakerState = make(map[int]*channelTransientBreakerState)
+)
+
+func RecordChannelTransientFailure(channelID int) {
+	if channelID <= 0 {
+		return
+	}
+	now := time.Now()
+	channelBreakerMu.Lock()
+	defer channelBreakerMu.Unlock()
+	st, ok := channelBreakerState[channelID]
+	if !ok || now.Sub(st.windowStart) > transientFailureWindow {
+		st = &channelTransientBreakerState{
+			consecutiveFailures: 0,
+			windowStart:         now,
+		}
+		channelBreakerState[channelID] = st
+	}
+	st.consecutiveFailures++
+	if st.consecutiveFailures >= transientFailureStrikeThreshold {
+		st.degradedUntil = now.Add(transientDegradedCooldown)
+	}
+}
+
+func RecordChannelTransientSuccess(channelID int) {
+	if channelID <= 0 {
+		return
+	}
+	channelBreakerMu.Lock()
+	delete(channelBreakerState, channelID)
+	channelBreakerMu.Unlock()
+}
+
+func ResetChannelTransientCircuitBreaker() {
+	channelBreakerMu.Lock()
+	channelBreakerState = make(map[int]*channelTransientBreakerState)
+	channelBreakerMu.Unlock()
+}
+
+func isChannelTransientlyDegraded(channelID int, now time.Time) bool {
+	if channelID <= 0 {
+		return false
+	}
+	channelBreakerMu.RLock()
+	st, ok := channelBreakerState[channelID]
+	if !ok {
+		channelBreakerMu.RUnlock()
+		return false
+	}
+	degraded := !st.degradedUntil.IsZero() && now.Before(st.degradedUntil)
+	channelBreakerMu.RUnlock()
+	return degraded
+}
 
 func recordChannelCacheHealth(err error) {
 	channelCacheHealthMu.Lock()
@@ -324,22 +394,129 @@ func GetRandomSatisfiedChannelWithPricingGroups(
 	return getRandomSatisfiedChannelWithCostGroup(resourcePool, costGroup, modelName, retry, filters, configuredOrder, true)
 }
 
+// GetWeightedSatisfiedChannelWithPricingGroups selects from an intelligent-routing pool
+// using deterministic session-sticky weighted sampling (e.g. 60% Pool A / 40% Direct S)
+// on retry=0, walks the remaining fallback permutation on retry>=1, and deprioritizes
+// channels with an open transient circuit breaker behind healthy siblings.
+func GetWeightedSatisfiedChannelWithPricingGroups(
+	resourcePool string, costGroup string, modelName string, retry int,
+	filters []dto.ChannelFilter, configuredOrder []int,
+	channelWeights map[int]int, affinitySeed string,
+) (*Channel, error) {
+	ordered, channelByID, err := resolveSatisfiedOrderedChannels(costGroup, modelName, filters, configuredOrder, true)
+	if err != nil || len(ordered) == 0 {
+		return nil, err
+	}
+	now := time.Now()
+	healthy := make([]int, 0, len(ordered))
+	degraded := make([]int, 0)
+	for _, id := range ordered {
+		if isChannelTransientlyDegraded(id, now) {
+			degraded = append(degraded, id)
+		} else {
+			healthy = append(healthy, id)
+		}
+	}
+	seedKey := strings.TrimSpace(affinitySeed)
+	if seedKey == "" {
+		seedKey = fmt.Sprintf("rand-%d", rand.Int63())
+	}
+	seedKey = seedKey + ":" + modelName
+	attemptOrder := make([]int, 0, len(ordered))
+	attemptOrder = append(attemptOrder, buildWeightedChannelPermutation(healthy, channelWeights, seedKey+":healthy")...)
+	attemptOrder = append(attemptOrder, buildWeightedChannelPermutation(degraded, channelWeights, seedKey+":degraded")...)
+
+	channelID := configuredChannelForRetry(attemptOrder, retry)
+	if channelID == nil {
+		return nil, nil
+	}
+	return channelByID[*channelID], nil
+}
+
+func buildWeightedChannelPermutation(candidates []int, channelWeights map[int]int, seedKey string) []int {
+	if len(candidates) <= 1 || len(channelWeights) == 0 {
+		out := make([]int, len(candidates))
+		copy(out, candidates)
+		return out
+	}
+	hasPositiveWeight := false
+	for _, id := range candidates {
+		if channelWeights[id] > 0 {
+			hasPositiveWeight = true
+			break
+		}
+	}
+	if !hasPositiveWeight {
+		out := make([]int, len(candidates))
+		copy(out, candidates)
+		return out
+	}
+	remaining := make([]int, len(candidates))
+	copy(remaining, candidates)
+	out := make([]int, 0, len(candidates))
+	step := 0
+	for len(remaining) > 1 {
+		totalWeight := 0
+		weights := make([]int, len(remaining))
+		for i, id := range remaining {
+			w := channelWeights[id]
+			if w <= 0 {
+				w = 1
+			}
+			weights[i] = w
+			totalWeight += w
+		}
+		sum := sha256.Sum256([]byte(fmt.Sprintf("%s#%d", seedKey, step)))
+		pick := int(binary.BigEndian.Uint64(sum[:8]) % uint64(totalWeight))
+		chosenIdx := 0
+		for i, w := range weights {
+			pick -= w
+			if pick < 0 {
+				chosenIdx = i
+				break
+			}
+		}
+		out = append(out, remaining[chosenIdx])
+		remaining = append(remaining[:chosenIdx], remaining[chosenIdx+1:]...)
+		step++
+	}
+	if len(remaining) == 1 {
+		out = append(out, remaining[0])
+	}
+	return out
+}
+
 func getRandomSatisfiedChannelWithCostGroup(
 	resourcePool string, costGroup string, modelName string, retry int,
 	filters []dto.ChannelFilter, configuredOrder []int, requirePricing bool,
 ) (*Channel, error) {
-	if configuredOrder == nil {
-		if requirePricing {
-			return nil, fmt.Errorf("intelligent routing order is not configured")
-		}
+	if configuredOrder == nil && !requirePricing {
 		return GetRandomSatisfiedChannel(costGroup, modelName, retry, filters)
 	}
-	if len(configuredOrder) == 0 {
+	ordered, channelByID, err := resolveSatisfiedOrderedChannels(costGroup, modelName, filters, configuredOrder, requirePricing)
+	if err != nil || len(ordered) == 0 {
+		return nil, err
+	}
+	channelID := configuredChannelForRetry(ordered, retry)
+	if channelID == nil {
 		return nil, nil
+	}
+	return channelByID[*channelID], nil
+}
+
+func resolveSatisfiedOrderedChannels(
+	costGroup string, modelName string,
+	filters []dto.ChannelFilter, configuredOrder []int, requirePricing bool,
+) ([]int, map[int]*Channel, error) {
+	if configuredOrder == nil {
+		return nil, nil, fmt.Errorf("intelligent routing order is not configured")
+	}
+	if len(configuredOrder) == 0 {
+		return nil, nil, nil
 	}
 	channels, err := GetChannelsByIds(configuredOrder)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	channelByID := make(map[int]*Channel, len(channels))
 	for _, channel := range channels {
@@ -353,7 +530,7 @@ func getRandomSatisfiedChannelWithCostGroup(
 		}
 		if requirePricing {
 			if _, eligible, err := GetPreferredPricingGroupForChannelModel(channelID, modelName); err != nil {
-				return nil, err
+				return nil, nil, err
 			} else if !eligible {
 				continue
 			}
@@ -366,11 +543,7 @@ func getRandomSatisfiedChannelWithCostGroup(
 		candidates = append(candidates, channelID)
 	}
 	ordered := configuredChannelOrderIndex(configuredOrder, candidates)
-	channelID := configuredChannelForRetry(ordered, retry)
-	if channelID == nil {
-		return nil, nil
-	}
-	return channelByID[*channelID], nil
+	return ordered, channelByID, nil
 }
 
 func configuredChannelForRetry(ordered []int, retry int) *int {

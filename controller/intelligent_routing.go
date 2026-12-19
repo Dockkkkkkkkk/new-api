@@ -147,10 +147,27 @@ func keepKnownRoutingChannelIDs(channelIDs []int, known map[int]struct{}) []int 
 	return kept
 }
 
+func keepKnownRoutingChannelWeights(weights map[int]int, known map[int]struct{}) map[int]int {
+	if len(weights) == 0 {
+		return nil
+	}
+	kept := make(map[int]int, len(weights))
+	for channelID, w := range weights {
+		if _, ok := known[channelID]; ok {
+			kept[channelID] = w
+		}
+	}
+	if len(kept) == 0 {
+		return nil
+	}
+	return kept
+}
+
 func keepKnownRoutingGroups(groups []setting.IntelligentRoutingGroup, known map[int]struct{}) []setting.IntelligentRoutingGroup {
 	kept := make([]setting.IntelligentRoutingGroup, 0, len(groups))
 	for _, group := range groups {
 		group.ChannelOrder = keepKnownRoutingChannelIDs(group.ChannelOrder, known)
+		group.ChannelWeights = keepKnownRoutingChannelWeights(group.ChannelWeights, known)
 		kept = append(kept, group)
 	}
 	return kept
@@ -171,6 +188,7 @@ func normalizeIntelligentRoutingChannelOrders(config setting.IntelligentRoutingC
 				continue
 			}
 		}
+		group.ChannelWeights = keepKnownRoutingChannelWeights(group.ChannelWeights, inventory.known)
 		keptGroups = append(keptGroups, group)
 	}
 	config.Groups = keptGroups
@@ -254,6 +272,11 @@ func validateIntelligentRoutingChannels(config setting.IntelligentRoutingConfig)
 		for _, channelID := range group.ChannelOrder {
 			if _, exists := channelByID[channelID]; !exists {
 				return common.NewMessage("Resource pool contains an unknown channel ID")
+			}
+		}
+		for channelID := range group.ChannelWeights {
+			if _, exists := channelByID[channelID]; !exists {
+				return common.NewMessage("Resource pool weight contains an unknown channel ID")
 			}
 		}
 	}

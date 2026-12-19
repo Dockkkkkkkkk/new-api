@@ -29,7 +29,11 @@ import { useSummaryCardsConfig } from '@/features/dashboard/hooks/use-dashboard-
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import { useStatus } from '@/hooks/use-status'
 import { getCurrencyLabel, isCurrencyDisplayEnabled } from '@/lib/currency'
-import { formatNumber, formatQuota } from '@/lib/format'
+import {
+  formatNumber,
+  formatQuota,
+  formatQuotaRmbReference,
+} from '@/lib/format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { computeTimeRange } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -236,12 +240,18 @@ export function SummaryCards() {
     currencyLabel,
   }).map((config, index) => {
     const tones = ['accent-1', 'accent-2', 'accent-3'] as const
+    const rmbHint =
+      config.key === 'todayUsage'
+        ? formatQuotaRmbReference(recentUsage)
+        : config.key === 'usage'
+          ? formatQuotaRmbReference(usedQuota)
+          : null
 
     return {
       key: config.key,
       title: config.title,
       value: config.value,
-      desc: config.description,
+      desc: rmbHint ? `${rmbHint} · ${config.description}` : config.description,
       icon: config.icon,
       tone: tones[index] ?? 'accent-3',
       sparkline:
@@ -305,8 +315,15 @@ export function SummaryCards() {
               </span>
             </div>
 
-            <div className='font-mono text-xl font-semibold tracking-tight sm:text-2xl'>
-              {formatQuota(remainQuota)}
+            <div className='flex flex-col gap-0.5'>
+              <div className='font-mono text-xl font-semibold tracking-tight sm:text-2xl'>
+                {formatQuota(remainQuota)}
+              </div>
+              {formatQuotaRmbReference(remainQuota) && (
+                <div className='text-muted-foreground font-mono text-xs'>
+                  {formatQuotaRmbReference(remainQuota)}（参考汇率 7.25）
+                </div>
+              )}
             </div>
 
             <div className='grid grid-cols-2 gap-2'>
@@ -347,8 +364,11 @@ export function SummaryCards() {
             </div>
           </div>
 
-          <Button className='justify-between' render={<Link to='/wallet' />}>
-            <span>{t('Wallet')}</span>
+          <Button
+            className='justify-between'
+            render={<Link to='/harness-ledger' />}
+          >
+            <span>Harness 成本账本与路由池</span>
             <ArrowRight data-icon='inline-end' />
           </Button>
         </div>

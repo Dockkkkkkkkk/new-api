@@ -18,6 +18,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -152,6 +153,80 @@ func HarnessJWT() gin.HandlerFunc {
 // health probe. The catalog and ledger routes already enforce their own scope, so
 // this one covers exactly the model-call surface.
 const HarnessChatScope = "gateway.chat"
+
+// HarnessCatalogReadScope authorises reading the gateway model catalog and
+// pricing snapshot (/v1/models and /api/pricing).
+const HarnessCatalogReadScope = "gateway.catalog.read"
+
+// TryVerifyHarnessScope checks whether the request presents a Harness RS256
+// JWT (explicitly ignoring internal dashboard session JWTs so browser admin
+// logins pass through untouched). When a Harness JWT is presented, it fails
+// closed with 401/403 if invalid or missing requiredScope, and returns
+// verified=true when valid.
+func TryVerifyHarnessScope(c *gin.Context, requiredScope string) (verified bool, aborted bool) {
+	if principal, ok := GetHarnessPrincipal(c); ok {
+		if requiredScope != "" && !slices.Contains(principal.Scopes, requiredScope) {
+			abortWithOpenAiMessage(c, http.StatusForbidden,
+				fmt.Sprintf("harness principal is missing required scope %q", requiredScope),
+				types.ErrorCodeAccessDenied)
+			return false, true
+		}
+		return true, false
+	}
+	credential, ok := harnessJWTCredential(c.GetHeader("Authorization"))
+	if !ok {
+		return false, false
+	}
+	// Dashboard browser sessions are also signed JWTs; leave them to UserAuth/RootAuth.
+	if _, internalDashboardToken, _ := service.ParseDashboardAccessToken(credential); internalDashboardToken {
+		return false, false
+	}
+	config := setting.GetHarnessAuthConfig()
+	if !config.Enabled() {
+		return false, false
+	}
+	parsed, err := harnessJWTParser(config).Parse(credential, func(token *jwt.Token) (any, error) {
+		kid, _ := token.Header["kid"].(string)
+		return harnessJWKSPublicKey(c.Request.Context(), config.JWKSURL, kid)
+	})
+	if err != nil || !parsed.Valid {
+		abortWithHarnessUnauthorized(c)
+		return false, true
+	}
+	claims, ok := parsed.Claims.(jwt.MapClaims)
+	if !ok {
+		abortWithHarnessUnauthorized(c)
+		return false, true
+	}
+	subject, _ := claims.GetSubject()
+	subject = strings.TrimSpace(subject)
+	reference, mapped := config.Subjects[subject]
+	if subject == "" || !mapped {
+		abortWithHarnessUnauthorized(c)
+		return false, true
+	}
+	token, err := harnessMappedToken(reference)
+	if err != nil || token == nil || token.Status != common.TokenStatusEnabled {
+		abortWithHarnessUnauthorized(c)
+		return false, true
+	}
+	jti, _ := claims["jti"].(string)
+	principal := HarnessPrincipal{
+		Subject: subject,
+		Scopes:  harnessScopes(claims),
+		JTI:     jti,
+		TokenID: token.Id,
+	}
+	if requiredScope != "" && !slices.Contains(principal.Scopes, requiredScope) {
+		abortWithOpenAiMessage(c, http.StatusForbidden,
+			fmt.Sprintf("harness principal is missing required scope %q", requiredScope),
+			types.ErrorCodeAccessDenied)
+		return false, true
+	}
+	c.Set(HarnessPrincipalContextKey, principal)
+	common.SetContextKey(c, constant.ContextKeyHarnessSubject, subject)
+	return true, false
+}
 
 // RequireHarnessScope rejects a verified Harness principal that lacks the
 // scope. Requests that were not identified as Harness callers pass through, so

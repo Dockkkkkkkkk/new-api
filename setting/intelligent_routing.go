@@ -21,9 +21,10 @@ const (
 )
 
 type IntelligentRoutingGroup struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	ChannelOrder []int  `json:"channel_order"`
+	ID             string      `json:"id"`
+	Name           string      `json:"name"`
+	ChannelOrder   []int       `json:"channel_order"`
+	ChannelWeights map[int]int `json:"channel_weights,omitempty"`
 }
 
 type IntelligentRoutingConfig struct {
@@ -66,6 +67,24 @@ func GetIntelligentRoutingGroupChannelOrder(groupID string) ([]int, bool) {
 		}
 	}
 	return nil, false
+}
+
+func GetIntelligentRoutingGroupChannelWeights(groupID string) map[int]int {
+	intelligentRoutingMu.RLock()
+	defer intelligentRoutingMu.RUnlock()
+	for _, group := range intelligentRoutingConfig.Groups {
+		if group.ID == groupID {
+			if len(group.ChannelWeights) == 0 {
+				return nil
+			}
+			weights := make(map[int]int, len(group.ChannelWeights))
+			for chID, w := range group.ChannelWeights {
+				weights[chID] = w
+			}
+			return weights
+		}
+	}
+	return nil
 }
 
 func IntelligentRoutingConfig2JSONString(config IntelligentRoutingConfig) (string, error) {
@@ -143,6 +162,14 @@ func ValidateIntelligentRoutingConfig(config IntelligentRoutingConfig) error {
 		if err := validateChannelOrder(fmt.Sprintf("groups[%d].channel_order", i), group.ChannelOrder); err != nil {
 			return err
 		}
+		for chID, weight := range group.ChannelWeights {
+			if chID <= 0 {
+				return fmt.Errorf("groups[%d].channel_weights channel ids must be positive", i)
+			}
+			if weight < 0 || weight > 10000 {
+				return fmt.Errorf("groups[%d].channel_weights[%d] must be between 0 and 10000", i, chID)
+			}
+		}
 	}
 	return nil
 }
@@ -155,6 +182,15 @@ func cloneIntelligentRoutingConfig(config IntelligentRoutingConfig) IntelligentR
 	for i, group := range config.Groups {
 		cloned.Groups[i] = group
 		cloned.Groups[i].ChannelOrder = slices.Clone(group.ChannelOrder)
+		if len(group.ChannelWeights) > 0 {
+			weights := make(map[int]int, len(group.ChannelWeights))
+			for chID, w := range group.ChannelWeights {
+				weights[chID] = w
+			}
+			cloned.Groups[i].ChannelWeights = weights
+		} else {
+			cloned.Groups[i].ChannelWeights = nil
+		}
 	}
 	return cloned
 }

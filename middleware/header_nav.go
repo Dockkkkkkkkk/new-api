@@ -105,8 +105,14 @@ func HeaderNavModuleAuth(module string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		access := getHeaderNavAccess(module)
 		if !access.Enabled {
-			// Keep root pricing management available without reopening the public model square.
 			if module == "pricing" && c.GetHeader("Authorization") != "" {
+				if verified, aborted := TryVerifyHarnessScope(c, HarnessCatalogReadScope); aborted {
+					return
+				} else if verified {
+					c.Next()
+					return
+				}
+				// Keep root pricing management available without reopening the public model square.
 				RootAuth()(c)
 				return
 			}
@@ -119,6 +125,14 @@ func HeaderNavModuleAuth(module string) gin.HandlerFunc {
 		}
 
 		if access.RequireAuth {
+			if module == "pricing" && c.GetHeader("Authorization") != "" {
+				if verified, aborted := TryVerifyHarnessScope(c, HarnessCatalogReadScope); aborted {
+					return
+				} else if verified {
+					c.Next()
+					return
+				}
+			}
 			UserAuth()(c)
 			return
 		}
@@ -131,6 +145,14 @@ func HeaderNavModulePublicOrUserAuth(module string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		access := getHeaderNavAccess(module)
 		if !access.Enabled || access.RequireAuth {
+			if module == "pricing" && c.GetHeader("Authorization") != "" {
+				if verified, aborted := TryVerifyHarnessScope(c, HarnessCatalogReadScope); aborted {
+					return
+				} else if verified {
+					c.Next()
+					return
+				}
+			}
 			UserAuth()(c)
 			return
 		}

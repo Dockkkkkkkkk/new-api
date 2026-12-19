@@ -35,6 +35,57 @@ type ChannelSettings struct {
 	// TLSInsecureSkipVerify accepts upstream certificates that fail
 	// verification, such as self-signed ones, for this channel only.
 	TLSInsecureSkipVerify bool `json:"tls_insecure_skip_verify,omitempty"`
+	// ModelDisallowedPaths blocks specific request paths (e.g. "/v1/responses")
+	// for listed models (or "*") on this channel so protocol-specific models
+	// route cleanly to protocol-compatible channels before dispatch.
+	ModelDisallowedPaths map[string][]string `json:"model_disallowed_paths,omitempty"`
+}
+
+func normalizeRelayEndpointPath(p string) string {
+	p = strings.TrimSpace(p)
+	if idx := strings.IndexByte(p, '?'); idx >= 0 {
+		p = p[:idx]
+	}
+	if len(p) > 1 {
+		p = strings.TrimRight(p, "/")
+	}
+	return p
+}
+
+// AllowsPathForModel reports whether requestPath is permitted for modelName on
+// this channel according to ModelDisallowedPaths.
+func (s ChannelSettings) AllowsPathForModel(requestPath string, modelName string) bool {
+	if len(s.ModelDisallowedPaths) == 0 {
+		return true
+	}
+	normReq := normalizeRelayEndpointPath(requestPath)
+	if normReq == "" {
+		return true
+	}
+	normReqNoV1 := strings.TrimPrefix(normReq, "/v1")
+	checkList := func(disallowed []string) bool {
+		for _, raw := range disallowed {
+			normRule := normalizeRelayEndpointPath(raw)
+			if normRule == "" {
+				continue
+			}
+			normRuleNoV1 := strings.TrimPrefix(normRule, "/v1")
+			if normReq == normRule || strings.HasPrefix(normReq, normRule+"/") {
+				return false
+			}
+			if normRuleNoV1 != "" && (normReqNoV1 == normRuleNoV1 || strings.HasPrefix(normReqNoV1, normRuleNoV1+"/")) {
+				return false
+			}
+		}
+		return true
+	}
+	if rules, ok := s.ModelDisallowedPaths[modelName]; ok && !checkList(rules) {
+		return false
+	}
+	if rules, ok := s.ModelDisallowedPaths["*"]; ok && !checkList(rules) {
+		return false
+	}
+	return true
 }
 
 // BindsTaskPlugin reports whether the channel is bound to the task plugin,

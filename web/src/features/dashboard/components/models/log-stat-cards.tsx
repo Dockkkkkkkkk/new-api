@@ -33,7 +33,12 @@ import type {
   DashboardFilters,
 } from '@/features/dashboard/types'
 import { toIntlLocale } from '@/i18n/languages'
-import { formatCompactNumber, formatNumber, formatQuota } from '@/lib/format'
+import {
+  formatCompactNumber,
+  formatNumber,
+  formatQuota,
+  formatQuotaRmbReference,
+} from '@/lib/format'
 import { computeTimeRange } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -132,12 +137,15 @@ export function LogStatCards(props: LogStatCardsProps) {
           }
         : formatStatNumber(rawValue, locale)
 
+    const rmbRef =
+      config.key === 'quota' ? formatQuotaRmbReference(rawValue) : null
+
     return {
       key: config.key,
       title: config.title,
       value: formatted.displayValue,
       fullValue: formatted.fullValue,
-      desc: config.description,
+      desc: rmbRef ? `${rmbRef} · ${config.description}` : config.description,
       icon: config.icon,
       iconTone: config.iconTone,
     }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -127,10 +128,20 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, 
 		if !orderExists {
 			return nil, requestedGroup, errors.New("intelligent routing pool is not configured")
 		}
-		channel, err = model.GetRandomSatisfiedChannelWithPricingGroups(
-			resourcePool, costGroup, param.ModelName,
-			max(param.GetRetry()-affinityRetryOffset, 0), filters, order,
-		)
+		effectiveRetry := max(param.GetRetry()-affinityRetryOffset, 0)
+		weights := setting.GetIntelligentRoutingGroupChannelWeights(requestedGroup)
+		if len(weights) > 0 {
+			channel, err = model.GetWeightedSatisfiedChannelWithPricingGroups(
+				resourcePool, costGroup, param.ModelName,
+				effectiveRetry, filters, order,
+				weights, ExtractRoutingAffinitySeed(param.Ctx),
+			)
+		} else {
+			channel, err = model.GetRandomSatisfiedChannelWithPricingGroups(
+				resourcePool, costGroup, param.ModelName,
+				effectiveRetry, filters, order,
+			)
+		}
 		if err != nil {
 			return nil, requestedGroup, err
 		}
@@ -431,4 +442,26 @@ func pinnedChannelUnavailable(pin dto.ChannelPin, statusCode int, messageID stri
 // trail, which the retry log and the consume log's admin_info both read.
 func AppendUsedChannel(c *gin.Context, channelID int) {
 	c.Set("use_channel", append(c.GetStringSlice("use_channel"), fmt.Sprintf("%d", channelID)))
+}
+
+// ExtractRoutingAffinitySeed returns a deterministic session/run seed so
+// multi-turn Harness runs stick to the same weighted primary channel (preserving
+// upstream prompt cache hits), while distinct runs/requests distribute according
+// to configured channel_weights (e.g. 60:40).
+func ExtractRoutingAffinitySeed(c *gin.Context) string {
+	if c == nil {
+		return ""
+	}
+	for _, header := range []string{
+		"X-Harness-Run-Id",
+		"X-AlphaPro-Run",
+		"X-Harness-Conversation-Id",
+		"X-Session-Id",
+		"X-Harness-Request-Id",
+	} {
+		if val := strings.TrimSpace(c.GetHeader(header)); val != "" {
+			return val
+		}
+	}
+	return strings.TrimSpace(c.GetString(common.RequestIdKey))
 }

@@ -66,6 +66,8 @@ export function formatCurrencyUSD(value: number | null | undefined): string {
 // Quota Formatting (500,000 units = $1)
 // ============================================================================
 
+export const REFERENCE_USD_TO_CNY_RATE = 7.25
+
 /**
  * Format quota into the configured display amount.
  * Quota is stored in units where `quotaPerUnit` equals 1 USD.
@@ -76,6 +78,30 @@ export function formatQuota(quota: number): string {
     digitsSmall: 4,
     abbreviate: true,
   })
+}
+
+/**
+ * Format an approximate RMB reference string when primary display currency is USD,
+ * allowing internal operations staff to inspect exact USD supplier cost alongside
+ * an approximate RMB cost reference without distorting USD accounting.
+ */
+export function formatQuotaRmbReference(
+  quota: number,
+  rate = REFERENCE_USD_TO_CNY_RATE
+): string | null {
+  if (!Number.isFinite(quota)) return null
+  const { config, meta } = getCurrencyDisplay()
+  if (meta.kind !== 'currency' || meta.currencyCode !== 'USD') {
+    return null
+  }
+  const usd = quota / (config.quotaPerUnit || 500000)
+  const rmb = usd * rate
+  const abs = Math.abs(rmb)
+  const digits = abs >= 1 ? 2 : abs === 0 ? 2 : 4
+  return `≈ ¥${Intl.NumberFormat('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: digits,
+  }).format(rmb)} RMB`
 }
 
 /**

@@ -51,6 +51,7 @@ type RoutingGroup = {
   id: string
   name: string
   channel_order: number[]
+  channel_weights?: Record<number, number>
 }
 type PricingGroupOption = { id: string; name: string; ratio: number }
 type RoutingConfig = {
@@ -92,6 +93,8 @@ type ChannelOrderRowProps = {
   label: string
   index: number
   count: number
+  weight?: number
+  onWeightChange: (weight: number | undefined) => void
   onMove: (direction: 'up' | 'down') => void
 }
 
@@ -133,6 +136,26 @@ function ChannelOrderRow(props: ChannelOrderRowProps) {
           </span>
         ))}
       </span>
+      <Input
+        type='number'
+        min={0}
+        max={10000}
+        aria-label={`权重 ${props.label}`}
+        placeholder='权重'
+        value={props.weight !== undefined ? String(props.weight) : ''}
+        onChange={(event) => {
+          const raw = event.target.value.trim()
+          if (raw === '') {
+            props.onWeightChange(undefined)
+            return
+          }
+          const num = Number(raw)
+          if (Number.isFinite(num) && num >= 0 && num <= 10000) {
+            props.onWeightChange(Math.round(num))
+          }
+        }}
+        className='h-7 w-20 text-right font-mono text-xs'
+      />
       <Button
         type='button'
         variant='ghost'
@@ -237,15 +260,49 @@ export function IntelligentRoutingPage(props: IntelligentRoutingPageProps) {
         group.id === groupID ? { ...group, channel_order: ids } : group
       )
     )
+  const updateChannelWeight = (
+    groupID: string,
+    channelID: number,
+    weight: number | undefined
+  ) =>
+    updatePools(
+      poolGroups.map((group) => {
+        if (group.id !== groupID) return group
+        const nextWeights: Record<number, number> = {
+          ...(group.channel_weights ?? {}),
+        }
+        if (weight === undefined) {
+          delete nextWeights[channelID]
+        } else {
+          nextWeights[channelID] = weight
+        }
+        return {
+          ...group,
+          channel_weights:
+            Object.keys(nextWeights).length > 0 ? nextWeights : undefined,
+        }
+      })
+    )
   const persistGroup = () => {
     if (!groupId.trim() || !groupName.trim() || selectedChannels.length === 0) {
       return
     }
-    const existing = data.groups.find((group) => group.id === groupId.trim())
+    const existing = poolGroups.find((group) => group.id === groupId.trim())
+    const keptWeights: Record<number, number> = {}
+    if (existing?.channel_weights) {
+      for (const chId of selectedChannels) {
+        if (existing.channel_weights[chId] !== undefined) {
+          keptWeights[chId] = existing.channel_weights[chId]
+        }
+      }
+    }
     const group: RoutingGroup = {
       id: groupId.trim(),
       name: groupName.trim(),
       channel_order: selectedChannels,
+      ...(Object.keys(keptWeights).length > 0
+        ? { channel_weights: keptWeights }
+        : {}),
     }
     updatePools(
       existing
@@ -411,6 +468,10 @@ export function IntelligentRoutingPage(props: IntelligentRoutingPageProps) {
                             label={label}
                             index={index}
                             count={group.channel_order.length}
+                            weight={group.channel_weights?.[id]}
+                            onWeightChange={(w) =>
+                              updateChannelWeight(group.id, id, w)
+                            }
                             onMove={(direction) =>
                               reorderPool(
                                 group.id,

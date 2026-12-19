@@ -94,6 +94,9 @@ func channelMatchesFilter(ch *Channel, modelName string, filter dto.ChannelFilte
 		if filter.RequestPath == "" {
 			return true
 		}
+		if !ch.GetSetting().AllowsPathForModel(filter.RequestPath, modelName) {
+			return false
+		}
 		if !constant.IsAdvancedCustomChannel(ch.Type) {
 			return true
 		}
